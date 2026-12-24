@@ -81,7 +81,7 @@ python -m http.server 8080   # then open http://localhost:8080
 
 To preview the admin pages in local mode, run `localStorage.setItem("gdgoc-infra:local-admin", "1")` in the browser console and reload.
 
-By default it runs in **local mode**: each member's data stays in their own browser, and they can export/import a backup from the Profile page. That's fine for trying it out, but **for the cluster, use Firebase mode** so registrations are collected centrally.
+On any address other than `LIVE_HOST` in `site/js/config.js`, it runs in **local mode**: each member's data stays in their own browser, and they can export/import a backup from the Profile page. That's fine for trying it out, but **for the cluster, use Firebase mode** so registrations are collected centrally.
 
 ## Deploy on GitHub Pages
 
@@ -98,11 +98,13 @@ Firebase's free Spark plan is enough.
    Under **Settings → Authorized domains**, add your Pages domain (e.g. `<user>.github.io`).
 3. **Build → Firestore Database → Create database** (production mode, a nearby region).
    Open the **Rules** tab, paste [`firestore.rules`](firestore.rules) and click **Publish**.
-4. **Project settings → Your apps → Web (`</>`)** → register an app, copy the `firebaseConfig` object, and paste it as `FIREBASE` in [`site/js/config.js`](site/js/config.js).
+4. **Project settings → Your apps → Web (`</>`)** → register an app, copy the `firebaseConfig` object, and paste it as `FIREBASE` in [`site/js/config.js`](site/js/config.js). In the same file, set `LIVE_HOST` to your site's domain (e.g. `<user>.github.io`). Forks must replace both values.
 5. Deploy. Members now click **Continue with Google**, register once, and their progress syncs across devices.
 6. **Make yourself an admin:** sign in, open **Profile**, copy your *Member ID*. In Firestore, create the collection `admins` with a document whose ID is that Member ID (any field, e.g. `name: "Usman"`). Reload, and **Admin** appears in the menu. Repeat for co-leads and mentors.
 
 > **Updating from an earlier version?** Learners of the Week and certificates need two new rules (`spotlights` and `certificates`). Paste the latest [`firestore.rules`](firestore.rules) into **Firestore Database → Rules** and click **Publish**, or publishing and issuing will fail with "permission denied".
+
+> **Security update (December 2026):** the leaderboard and certificate rules are stricter. Publish the latest [`firestore.rules`](firestore.rules) in the Firebase Console; pushing to GitHub does not update them.
 
 > The Firebase web config is not a secret. Access is controlled by `firestore.rules`: members can only read and write their own records, only admins can read all registrations, and the leaderboard shows no contact details.
 
@@ -133,3 +135,11 @@ site/
 firestore.rules     Firestore security rules
 .github/workflows/  GitHub Pages deployment
 ```
+
+## Contributing
+
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+Released under the [MIT License](LICENSE). Google, Google Developer Groups and related names and logos belong to Google and are not covered by this license.

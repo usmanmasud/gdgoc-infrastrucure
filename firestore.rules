@@ -19,7 +19,11 @@ service cloud.firestore {
     // Public summary for the leaderboard (name, level, dept, XP, progress). No contact details.
     match /leaderboard/{uid} {
       allow read: if signedIn();
-      allow write: if isSelf(uid);
+      allow create, update: if isSelf(uid)
+        && request.resource.data.xp is number
+        && request.resource.data.pct is number
+        && request.resource.data.streak is number;
+      allow delete: if isSelf(uid);
     }
 
     // Mentor reviews of milestone submissions.
@@ -34,10 +38,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Certificates. Public read so verification links work for anyone (e.g. employers).
-    // Holds only the name, type, program, date and ID: no contact details.
+    // Certificates. Anyone with the ID can open one, so verification links work for
+    // employers. Only admins can list them all; members can list their own.
+    // Holds only the name, type, program, date, ID and member ID: no contact details.
     match /certificates/{id} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow write: if isAdmin();
     }
 
