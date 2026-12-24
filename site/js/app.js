@@ -828,6 +828,8 @@
     let rows;
     try { rows = await Store.leaderboard(); } catch (e) { console.error(e); $("#lb").innerHTML = `<p class="muted">Couldn't load the leaderboard. Check your connection.</p>`; return; }
     if (!$("#lb")) return;
+    // Members write their own leaderboard entry, so never trust these to be numbers.
+    rows = rows.map((r) => ({ ...r, xp: Number(r.xp) || 0, pct: Number(r.pct) || 0, streak: Number(r.streak) || 0 }));
     const career = (id) => D.careers.find((c) => c.id === id)?.name || "";
     $("#lb").outerHTML = `<div class="table-wrap"><table class="table lb"><thead><tr><th>#</th><th>Member</th><th class="hide-sm">Track</th><th>Progress</th><th class="hide-sm">Streak</th><th class="num">XP</th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr class="${r.me ? "me" : ""}"><td>${i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : i + 1}</td>
@@ -1263,7 +1265,7 @@
       </section>`;
 
     const issue = async (r, type) => {
-      const cert = { id: newCertId(), uid: r.uid, name: properName(r.profile.fullName), type, program: P.track, issuedAt: new Date().toISOString(), issuedBy: Store.user?.email || "local" };
+      const cert = { id: newCertId(), uid: r.uid, name: properName(r.profile.fullName), type, program: P.track, issuedAt: new Date().toISOString() };
       await Store.issueCertificate(cert);
       return cert;
     };

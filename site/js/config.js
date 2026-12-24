@@ -1,16 +1,19 @@
 /*
  * InfraTrack configuration.
  *
- * LOCAL MODE (default): leave FIREBASE as null. Every member's progress is saved
- * in their own browser. Good for trying the site out; registrations are NOT
- * collected centrally.
+ * LOCAL MODE (default): used everywhere except LIVE_HOST, so local copies and
+ * forks never touch the cluster's real database. Progress is saved in the
+ * browser; registrations are NOT collected centrally.
  *
- * CLOUD MODE (recommended for the cluster): create a free Firebase project,
- * enable Google sign-in + Firestore, and paste the web app config below.
+ * CLOUD MODE (recommended for a real cluster): create a free Firebase project,
+ * enable Google sign-in + Firestore, paste the web app config below, and set
+ * LIVE_HOST to the domain your site runs on.
  * See README.md → "Connect Firebase".
  */
+const LIVE_HOST = "usmanmasud.github.io";
+
 window.InfraConfig = {
-  FIREBASE: {
+  FIREBASE: location.hostname !== LIVE_HOST ? null : {
     apiKey: "AIzaSyCiLxntzxHWfn4FF3aUBCLC09jr5Xvo8Vs",
     authDomain: "gdgoc-c9e08.firebaseapp.com",
     projectId: "gdgoc-c9e08",
