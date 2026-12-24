@@ -2,6 +2,7 @@ export { welcome };
 
 function welcome() {
   const needsAuth = Store.mode === "firebase" && !Store.user;
+  const localProfile = Store.mode === "local" && Store.state.profile;
   const nxt = nextSession();
   view.innerHTML = `
       <section class="hero">
@@ -18,7 +19,9 @@ function welcome() {
             ${
               needsAuth
                 ? `<button class="btn primary lg" id="signin">${ic("login")}Continue with Google</button>`
-                : `<a class="btn primary lg" href="#/register">${ic("how_to_reg")}Register for the semester</a>`
+                : localProfile
+                  ? `<button class="btn primary lg" id="localContinue">${ic("login")}Continue as ${esc(localProfile.fullName.split(" ")[0])}</button>`
+                  : `<a class="btn primary lg" href="#/register">${ic("how_to_reg")}Register for the semester</a>`
             }
 
             <a class="btn ghost lg" href="#roadmap-preview">See the roadmap</a>
@@ -83,5 +86,11 @@ function welcome() {
         );
         btn.disabled = false;
       }
+    };
+  const continueButton = $("#localContinue");
+  if (continueButton)
+    continueButton.onclick = () => {
+      Store.continueLocal();
+      go("#/");
     };
 }

@@ -6,8 +6,8 @@
  * browser; registrations are NOT collected centrally.
  *
  * CLOUD MODE (recommended for a real cluster): create a free Firebase project,
- * enable Google sign-in + Firestore, paste the web app config below, and set
- * LIVE_HOST to the domain your site runs on.
+ * enable Google and Email/Password sign-in + Firestore, paste the web app
+ * config below, and set LIVE_HOST to the domain your site runs on.
  * See README.md → "Connect Firebase".
  */
 const LIVE_HOST = "usmanmasud.github.io";

@@ -18,8 +18,10 @@ function profile() {
             <div class="stack">
               <button class="btn" id="exportBtn">${ic("download")}Export my data</button>
               <label class="btn">${ic("upload")}Import backup<input type="file" id="importFile" accept="application/json" hidden></label>
-              ${Store.mode === "firebase" ? `<button class="btn" id="signOut">${ic("logout")}Sign out</button>` : `<button class="btn danger" id="resetBtn">${ic("delete_forever")}Reset everything</button>`}
+              <button class="btn" id="signOut">${ic("logout")}Log out</button>
+              <button class="btn danger" id="deleteAccount">${ic("delete_forever")}Delete account data</button>
             </div></section>
+          <p class="muted small">${Store.mode === "firebase" ? "This removes your InfraTrack profile, progress and leaderboard entry. Your sign-in account and issued certificates remain." : "This removes your profile and progress from this browser. Logging out alone keeps your local data."}</p>
           <section class="card pad"><h3>Photo</h3>
             <div class="photo-row">${avatarHTML(pr.fullName, pr.photo, "lg")}
               <div class="stack"><label class="btn">${ic("add_a_photo")}${pr.photo ? "Change photo" : "Upload photo"}<input type="file" id="photoFile" accept="image/*" hidden></label>
@@ -78,19 +80,32 @@ function profile() {
   const so = $("#signOut");
   if (so)
     so.onclick = async () => {
-      await Store.signOut();
-      go("#/welcome");
-    };
-  const rs = $("#resetBtn");
-  if (rs)
-    rs.onclick = () => {
-      if (
-        confirm(
-          "Delete your registration and all progress from this browser? Export a backup first if unsure.",
-        )
-      ) {
-        Store.resetLocal();
+      so.disabled = true;
+      try {
+        await Store.signOut();
         go("#/welcome");
+      } catch (error) {
+        console.error(error);
+        toast("Couldn’t log out. Please try again.", "error");
+        so.disabled = false;
       }
     };
+  const deleteAccount = $("#deleteAccount");
+  deleteAccount.onclick = async () => {
+    const message =
+      Store.mode === "firebase"
+        ? "Delete your InfraTrack profile, progress, and leaderboard entry? Your sign-in account and issued certificates will remain. This cannot be undone."
+        : "Delete your profile and all progress saved in this browser? This cannot be undone.";
+    if (!confirm(message)) return;
+    deleteAccount.disabled = true;
+    try {
+      await Store.deleteMyData();
+      toast("InfraTrack account data deleted", "success");
+      go("#/welcome");
+    } catch (error) {
+      console.error(error);
+      toast(error.message || "Couldn’t delete your account data.", "error");
+      deleteAccount.disabled = false;
+    }
+  };
 }

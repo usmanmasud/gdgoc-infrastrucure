@@ -1,7 +1,7 @@
 /*
  * InfraTrack data layer.
  * - Local mode: one JSON blob in localStorage.
- * - Firebase mode: Google sign-in + Firestore
+ * - Firebase mode: Google and email/password sign-in + Firestore
  *     members/{uid}      profile + progress (owner & admins can read)
  *     leaderboard/{uid}  public summary (any signed-in member can read)
  *     reviews/{uid}      admin feedback on submissions (admins write)
@@ -14,6 +14,7 @@ window.InfraStore = (() => {
   const LS_KEY = "gdgoc-infra:v1";
   const LS_SPOT = "gdgoc-infra:spotlights";
   const LS_CERT = "gdgoc-infra:certificates";
+  const LS_LOCAL_SIGNED_OUT = "gdgoc-infra:local-signed-out";
   // Local preview only: set localStorage "gdgoc-infra:local-admin" = "1" to see the admin pages without Firebase.
   const LS_ADMIN = "gdgoc-infra:local-admin";
   const lsGet = (k, d) => {
@@ -53,6 +54,7 @@ window.InfraStore = (() => {
     ready: false,
     user: null,
     isAdmin: false,
+    localSignedOut: false,
     state: blank(),
     reviews: {},
     summarize: () => ({}),
@@ -62,6 +64,8 @@ window.InfraStore = (() => {
 
   let fb = null; // { auth, db, fns }
   let saveTimer = null;
+  const remoteWrites = new Set();
+  let deletingMyData = false;
 
   const emit = () => s.listeners.forEach((fn) => fn());
   const setSave = (v) => {
@@ -98,6 +102,16 @@ window.InfraStore = (() => {
     } catch {}
   }
 
+  function resetLocalData() {
+    s.state = blank();
+    s.localSignedOut = false;
+    try {
+      localStorage.removeItem(LS_KEY);
+      localStorage.removeItem(LS_LOCAL_SIGNED_OUT);
+    } catch {}
+    emit();
+  }
+
   async function loadFirebase() {
     const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}`;
     const [app, auth, fs] = await Promise.all([
@@ -122,11 +136,12 @@ window.InfraStore = (() => {
   }
 
   async function pushRemote() {
-    if (!fb || !s.user || !s.state.profile) return;
+    if (deletingMyData || !fb || !s.user || !s.state.profile) return;
     const { db, F } = fb;
     setSave("saving");
+    let write;
     try {
-      await Promise.all([
+      write = Promise.all([
         F.setDoc(F.doc(db, "members", s.user.uid), {
           profile: s.state.profile,
           progress: s.state.progress,
@@ -138,10 +153,14 @@ window.InfraStore = (() => {
           updatedAt: F.serverTimestamp(),
         }),
       ]);
+      remoteWrites.add(write);
+      await write;
       setSave("saved");
     } catch (e) {
       console.error(e);
       setSave("error");
+    } finally {
+      if (write) remoteWrites.delete(write);
     }
   }
 
@@ -169,6 +188,9 @@ window.InfraStore = (() => {
     get isAdmin() {
       return s.isAdmin;
     },
+    get localSignedOut() {
+      return s.localSignedOut;
+    },
     get state() {
       return s.state;
     },
@@ -190,6 +212,7 @@ window.InfraStore = (() => {
       if (s.mode === "local") {
         s.state = readLocal();
         s.isAdmin = lsGet(LS_ADMIN, 0) === 1;
+        s.localSignedOut = lsGet(LS_LOCAL_SIGNED_OUT, false) === true;
         s.ready = true;
         emit();
         return;
@@ -234,8 +257,55 @@ window.InfraStore = (() => {
       provider.setCustomParameters({ prompt: "select_account" });
       await fb.A.signInWithPopup(fb.auth, provider);
     },
+    async signInWithEmail(email, password) {
+      if (!fb) throw new Error("Firebase authentication is not initialized.");
+      await fb.A.signInWithEmailAndPassword(fb.auth, email, password);
+    },
+    async sendPasswordResetEmail(email) {
+      if (!fb) throw new Error("Firebase authentication is not initialized.");
+      await fb.A.sendPasswordResetEmail(fb.auth, email);
+    },
     async signOut() {
-      if (fb) await fb.A.signOut(fb.auth);
+      if (s.mode === "firebase") {
+        if (!fb) throw new Error("Firebase authentication is not initialized.");
+        await fb.A.signOut(fb.auth);
+        return;
+      }
+      s.localSignedOut = true;
+      lsSet(LS_LOCAL_SIGNED_OUT, true);
+      emit();
+    },
+    continueLocal() {
+      if (s.mode !== "local") return;
+      s.localSignedOut = false;
+      try {
+        localStorage.removeItem(LS_LOCAL_SIGNED_OUT);
+      } catch {}
+      emit();
+    },
+    async deleteMyData() {
+      if (s.mode === "local") {
+        resetLocalData();
+        return;
+      }
+      if (!fb || !s.user)
+        throw new Error("Sign in before deleting your InfraTrack data.");
+
+      deletingMyData = true;
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      try {
+        await Promise.allSettled([...remoteWrites]);
+        const batch = fb.F.writeBatch(fb.db);
+        batch.delete(fb.F.doc(fb.db, "members", s.user.uid));
+        batch.delete(fb.F.doc(fb.db, "leaderboard", s.user.uid));
+        await batch.commit();
+        s.state = blank();
+        s.reviews = {};
+        emit();
+      } finally {
+        deletingMyData = false;
+      }
     },
 
     update(mutator) {
@@ -388,11 +458,7 @@ window.InfraStore = (() => {
       emit();
     },
     resetLocal() {
-      s.state = blank();
-      try {
-        localStorage.removeItem(LS_KEY);
-      } catch {}
-      emit();
+      resetLocalData();
     },
   };
 })();

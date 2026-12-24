@@ -1,3 +1,8 @@
+import {
+  confirmAdminSignOut,
+  renderAdminLogin,
+} from "./auth.js";
+
 // ----- admin -----
 export { admin, resetAdmin };
 
@@ -8,12 +13,17 @@ function resetAdmin() {
 
 async function admin(tab = "overview") {
   if (!Store.isAdmin) {
-    view.innerHTML = `<div class="page-head"><p class="eyebrow">Admin</p><h1>Cluster dashboard</h1></div>
-        <section class="card pad"><p>${
-          Store.mode === "local"
-            ? "The admin dashboard needs Firebase mode, so registrations from every member are collected in one place. Follow <b>Connect Firebase</b> in the README."
-            : `You're not an admin. To grant access, create a document <code>admins/${esc(Store.user?.uid)}</code> in Firestore (any content).`
-        }</p></section>`;
+    if (Store.mode === "firebase" && Store.user) {
+      confirmAdminSignOut();
+    } else if (tab === "login") {
+      renderAdminLogin();
+    } else {
+      go("#/admin/login");
+    }
+    return;
+  }
+  if (tab === "login") {
+    go("#/admin");
     return;
   }
 

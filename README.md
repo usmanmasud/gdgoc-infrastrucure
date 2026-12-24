@@ -48,6 +48,7 @@ Every module in the app has objectives, topics, 6–7 labs, a challenge, a proje
 | **Learners of the Week** | The latest published winners appear on the dashboard and leaderboard                                                                                                                                                     |
 | **Certificates**         | Members see which certificate they're on track for, then view, download (PNG/PDF), share and add it to LinkedIn once issued                                                                                              |
 | **Profile photo**        | Optional; used on their profile and on Learners of the Week flyers                                                                                                                                                       |
+| **Profile & account**    | Top-right menu links to settings and logout. Members can delete their InfraTrack profile, progress and leaderboard entry; their sign-in account and certificates remain                                                    |
 
 **XP:** lab 10 · quiz 10 per correct answer (best score) · milestone 30 · drill 5 (2 if the answer was revealed) · journal day 5 · setup item 5 · flashcard 2 · interview answer 3. There are 15 badges.
 
@@ -96,13 +97,13 @@ On any address other than `LIVE_HOST` in `site/js/config.js`, it runs in **local
 Firebase's free Spark plan is enough.
 
 1. Go to [console.firebase.google.com](https://console.firebase.google.com) → **Add project**.
-2. **Build → Authentication → Get started → Sign-in method → Google → Enable.**
+2. **Build → Authentication → Get started → Sign-in method** → enable **Google** and **Email/Password**.
    Under **Settings → Authorized domains**, add your Pages domain (e.g. `<user>.github.io`).
 3. **Build → Firestore Database → Create database** (production mode, a nearby region).
    Open the **Rules** tab, paste [`firestore.rules`](firestore.rules) and click **Publish**.
 4. **Project settings → Your apps → Web (`</>`)** → register an app, copy the `firebaseConfig` object, and paste it as `FIREBASE` in [`site/js/config.js`](site/js/config.js). In the same file, set `LIVE_HOST` to your site's domain (e.g. `<user>.github.io`). Forks must replace both values.
 5. Deploy. Members now click **Continue with Google**, register once, and their progress syncs across devices.
-6. **Make yourself an admin:** sign in, open **Profile**, copy your _Member ID_. In Firestore, create the collection `admins` with a document whose ID is that Member ID (any field, e.g. `name: "Usman"`). Reload, and **Admin** appears in the menu. Repeat for co-leads and mentors.
+6. **Provision admin accounts:** create approved users in **Authentication → Users**, then create a Firestore document in `admins` whose ID is that user's UID (any field, e.g. `name: "Usman"`). Existing members can copy their UID from **Profile → Member ID**. Admins sign in at **Admin login** using Google or email/password; the login page does not allow account creation.
 
 > **Updating from an earlier version?** Learners of the Week and certificates need two new rules (`spotlights` and `certificates`). Paste the latest [`firestore.rules`](firestore.rules) into **Firestore Database → Rules** and click **Publish**, or publishing and issuing will fail with "permission denied".
 
