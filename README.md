@@ -11,20 +11,21 @@ InfraTrack is the cluster's learning system for this semester. Members register,
 
 Last semester covered orientation, the intro to Cloud & DevOps, and Linux fundamentals. This semester builds on that and ends on **Demo Day, Thursday 10 December**. Sessions run every **Thursday**, and each one adds a layer to one continuous project, **CampusBoard** (a small campus events app).
 
-| Week | Date | Module | CampusBoard milestone |
-|---|---|---|---|
-| 1 | Thu 8 Oct | Reboot: Linux Refresher & Bash Scripting | Repo with `backup.sh` + `sysreport.sh` |
-| 2 | Thu 15 Oct | Networking for Cloud Engineers | Static site served by NGINX |
-| 3 | Thu 22 Oct | Git & GitHub Collaboration | Clean history, README, merged PRs |
-| 4 | Thu 29 Oct | Containers with Docker | Runs anywhere with `docker run` |
-| 5 | Thu 5 Nov | Multi-Service Apps with Docker Compose | Frontend + API + Postgres via Compose |
-| 6 | Thu 12 Nov | Google Cloud I: Core Infrastructure | Live on Google Cloud (VM / Cloud Storage) |
-| 7 | Thu 19 Nov | Google Cloud II: Serverless, Data & the AWS Map | Cloud Run + Cloud SQL, AWS mapping |
-| 8 | Thu 26 Nov | Automation: CI/CD & Infrastructure as Code | Auto-deploy on every push; Terraform |
-| 9 | Thu 3 Dec | Capstone Sprint & Career Launch | Team capstone deployed publicly |
-| 10 | Thu 10 Dec | **Demo Day & Graduation** | Final submission + reflection |
+| Week | Date       | Module                                          | CampusBoard milestone                     |
+| ---- | ---------- | ----------------------------------------------- | ----------------------------------------- |
+| 1    | Thu 8 Oct  | Reboot: Linux Refresher & Bash Scripting        | Repo with `backup.sh` + `sysreport.sh`    |
+| 2    | Thu 15 Oct | Networking for Cloud Engineers                  | Static site served by NGINX               |
+| 3    | Thu 22 Oct | Git & GitHub Collaboration                      | Clean history, README, merged PRs         |
+| 4    | Thu 29 Oct | Containers with Docker                          | Runs anywhere with `docker run`           |
+| 5    | Thu 5 Nov  | Multi-Service Apps with Docker Compose          | Frontend + API + Postgres via Compose     |
+| 6    | Thu 12 Nov | Google Cloud I: Core Infrastructure             | Live on Google Cloud (VM / Cloud Storage) |
+| 7    | Thu 19 Nov | Google Cloud II: Serverless, Data & the AWS Map | Cloud Run + Cloud SQL, AWS mapping        |
+| 8    | Thu 26 Nov | Automation: CI/CD & Infrastructure as Code      | Auto-deploy on every push; Terraform      |
+| 9    | Thu 3 Dec  | Capstone Sprint & Career Launch                 | Team capstone deployed publicly           |
+| 10   | Thu 10 Dec | **Demo Day & Graduation**                       | Final submission + reflection             |
 
 **Principles** (carried over from the original outline):
+
 - Google Cloud first (~70%), AWS mapped for industry exposure (~25%), Azure awareness (~5%).
 - 20–30% theory, 70–80% hands-on in every session.
 - One continuous project instead of scattered exercises.
@@ -34,23 +35,25 @@ Every module in the app has objectives, topics, 6–7 labs, a challenge, a proje
 
 ### What members get
 
-| Feature | What it does |
-|---|---|
-| **Registration** | Name, reg no, email, phone, faculty, department, level, semester, gender, last-semester attendance, laptop/OS, Linux comfort (1–5), prior experience, GitHub, LinkedIn, career goal, weekly hours, goals, notes, consent |
-| **Dashboard** | Overall progress, XP, streak, hours this week vs their goal, this week's labs, next session countdown, badges |
-| **Roadmap & modules** | Tickable labs, challenge, milestone submission, quiz with explanations, resources |
-| **Practice** | 55 terminal drills (Linux, networking, Git, Docker, gcloud, Terraform), mixed quizzes, flashcards (incl. GCP↔AWS↔Azure map), 20 interview questions with model answers |
-| **Journal** | Daily entries (minutes, module, what I learned, blockers) and a semester activity heatmap |
-| **Career** | 6 tracks (Cloud Engineer, DevOps, SRE, Cloud Security, Builder, Exploring) with roles, skills, a 5-step plan for after 10 Dec and certifications |
-| **Leaderboard** | Ranked by XP (labs, quizzes, milestones, drills, journaling) |
-| **Resources** | Setup checklist, cloud concept map, community activities, curated links |
-| **Learners of the Week** | The latest published winners appear on the dashboard and leaderboard |
-| **Certificates** | Members see which certificate they're on track for, then view, download (PNG/PDF), share and add it to LinkedIn once issued |
-| **Profile photo** | Optional; used on their profile and on Learners of the Week flyers |
+| Feature                  | What it does                                                                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Registration**         | Name, reg no, email, phone, faculty, department, level, semester, gender, last-semester attendance, laptop/OS, Linux comfort (1–5), prior experience, GitHub, LinkedIn, career goal, weekly hours, goals, notes, consent |
+| **Dashboard**            | Overall progress, XP, streak, hours this week vs their goal, this week's labs, next session countdown, badges                                                                                                            |
+| **Roadmap & modules**    | Tickable labs, challenge, milestone submission, quiz with explanations, resources                                                                                                                                        |
+| **Practice**             | 55 terminal drills (Linux, networking, Git, Docker, gcloud, Terraform), mixed quizzes, flashcards (incl. GCP↔AWS↔Azure map), 20 interview questions with model answers                                                   |
+| **Journal**              | Daily entries (minutes, module, what I learned, blockers) and a semester activity heatmap                                                                                                                                |
+| **Career**               | 6 tracks (Cloud Engineer, DevOps, SRE, Cloud Security, Builder, Exploring) with roles, skills, a 5-step plan for after 10 Dec and certifications                                                                         |
+| **Leaderboard**          | Ranked by XP (labs, quizzes, milestones, drills, journaling)                                                                                                                                                             |
+| **Resources**            | Setup checklist, cloud concept map, community activities, curated links                                                                                                                                                  |
+| **Learners of the Week** | The latest published winners appear on the dashboard and leaderboard                                                                                                                                                     |
+| **Certificates**         | Members see which certificate they're on track for, then view, download (PNG/PDF), share and add it to LinkedIn once issued                                                                                              |
+| **Profile photo**        | Optional; used on their profile and on Learners of the Week flyers                                                                                                                                                       |
+| **Profile & account**    | Top-right menu links to settings and logout. Members can delete their InfraTrack profile, progress and leaderboard entry; their sign-in account and certificates remain                                                    |
 
 **XP:** lab 10 · quiz 10 per correct answer (best score) · milestone 30 · drill 5 (2 if the answer was revealed) · journal day 5 · setup item 5 · flashcard 2 · interview answer 3. There are 15 badges.
 
 ### What leads get (Admin page)
+
 - Registered count, members active in the last 7 days, average progress, submissions awaiting review
 - Breakdowns by level, career goal, laptop and last-semester attendance (useful for planning labs and pairing)
 - A searchable member table with full registration details
@@ -60,11 +63,11 @@ Every module in the app has objectives, topics, 6–7 labs, a challenge, a proje
   Score = lab ×10 · milestone ×30 · drill ×5 · quiz ×10 · active day ×5 · 1 point per 10 minutes logged in the journal.
 - **Certificates**: see who is eligible, then issue one at a time or all at once. Each certificate has an ID and a public verification link (`…/#/certificate/<ID>`) that anyone, e.g. an employer, can open without signing in. You can revoke it.
 
-  | Certificate | Rule (suggested; you can override) |
-  |---|---|
+  | Certificate                 | Rule (suggested; you can override)     |
+  | --------------------------- | -------------------------------------- |
   | Completion with Distinction | 85%+ overall and at least 9 milestones |
-  | Completion | 60%+ overall and at least 5 milestones |
-  | Participation | 25%+ overall |
+  | Completion                  | 60%+ overall and at least 5 milestones |
+  | Participation               | 25%+ overall                           |
 
   Signatories and the topics line are set in `PROGRAM.certificate` in `site/js/config.js`. Add your chapter lead as a second signatory there if you like.
 
@@ -94,13 +97,13 @@ On any address other than `LIVE_HOST` in `site/js/config.js`, it runs in **local
 Firebase's free Spark plan is enough.
 
 1. Go to [console.firebase.google.com](https://console.firebase.google.com) → **Add project**.
-2. **Build → Authentication → Get started → Sign-in method → Google → Enable.**
+2. **Build → Authentication → Get started → Sign-in method** → enable **Google** and **Email/Password**.
    Under **Settings → Authorized domains**, add your Pages domain (e.g. `<user>.github.io`).
 3. **Build → Firestore Database → Create database** (production mode, a nearby region).
    Open the **Rules** tab, paste [`firestore.rules`](firestore.rules) and click **Publish**.
 4. **Project settings → Your apps → Web (`</>`)** → register an app, copy the `firebaseConfig` object, and paste it as `FIREBASE` in [`site/js/config.js`](site/js/config.js). In the same file, set `LIVE_HOST` to your site's domain (e.g. `<user>.github.io`). Forks must replace both values.
 5. Deploy. Members now click **Continue with Google**, register once, and their progress syncs across devices.
-6. **Make yourself an admin:** sign in, open **Profile**, copy your *Member ID*. In Firestore, create the collection `admins` with a document whose ID is that Member ID (any field, e.g. `name: "Usman"`). Reload, and **Admin** appears in the menu. Repeat for co-leads and mentors.
+6. **Provision admin accounts:** create approved users in **Authentication → Users**, then create a Firestore document in `admins` whose ID is that user's UID (any field, e.g. `name: "Usman"`). Existing members can copy their UID from **Profile → Member ID**. Admins sign in at **Admin login** using Google or email/password; the login page does not allow account creation.
 
 > **Updating from an earlier version?** Learners of the Week and certificates need two new rules (`spotlights` and `certificates`). Paste the latest [`firestore.rules`](firestore.rules) into **Firestore Database → Rules** and click **Publish**, or publishing and issuing will fail with "permission denied".
 
@@ -110,13 +113,13 @@ Firebase's free Spark plan is enough.
 
 ## Customise
 
-| What | Where |
-|---|---|
-| Dates, lead name, session note, community link | `PROGRAM` in `site/js/config.js` |
-| Modules, labs, quizzes, resources | `modules` in `site/js/data.js` |
-| Drills, flashcards, interview questions | `drills`, `cards`, `interview` in `site/js/data.js` |
-| Career tracks | `careers` in `site/js/data.js` |
-| Colours & layout | `site/css/styles.css` (GDG palette tokens at the top) |
+| What                                           | Where                                                 |
+| ---------------------------------------------- | ----------------------------------------------------- |
+| Dates, lead name, session note, community link | `PROGRAM` in `site/js/config.js`                      |
+| Modules, labs, quizzes, resources              | `modules` in `site/js/data.js`                        |
+| Drills, flashcards, interview questions        | `drills`, `cards`, `interview` in `site/js/data.js`   |
+| Career tracks                                  | `careers` in `site/js/data.js`                        |
+| Colours & layout                               | `site/css/styles.css` (GDG palette tokens at the top) |
 
 > Lab progress is stored by position. Mid-semester, **add** labs at the end of a module's list rather than reordering or deleting them.
 
@@ -126,11 +129,14 @@ Firebase's free Spark plan is enough.
 site/
   index.html        app shell
   css/styles.css    GDG theme, light & dark
+  js/main.js        feature-module entry point
   js/config.js      program settings + Firebase config
   js/data.js        curriculum and practice content
   js/store.js       storage (localStorage or Firebase)
   js/media.js       flyer and certificate drawing (canvas)
-  js/app.js         views, routing, progress & XP logic
+  js/core/           routing, shared helpers, notifications and stats
+  js/components/     reusable UI components
+  js/features/       feature-based views and interactions
   assets/           favicon
 firestore.rules     Firestore security rules
 .github/workflows/  GitHub Pages deployment
