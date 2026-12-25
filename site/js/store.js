@@ -248,6 +248,7 @@ window.InfraStore = (() => {
           s.ready = true;
           emit();
           resolve();
+          if (user && s.state.profile) persist();
         });
       });
     },
