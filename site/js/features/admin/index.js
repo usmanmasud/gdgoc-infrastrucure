@@ -64,6 +64,23 @@ async function admin(tab = "overview") {
         return { ...m, s, lastActive: act };
       })
       .sort((a, b) => b.s.xp - a.s.xp);
+    Store.syncLeaderboard(members)
+      .then((n) => {
+        if (n)
+          toast(
+            `Leaderboard corrected for ${n} member${n > 1 ? "s" : ""}`,
+            "success",
+          );
+      })
+      .catch((e) => {
+        console.error(e);
+        toast(
+          e.code === "permission-denied"
+            ? "Leaderboard not updated: publish the latest firestore.rules in Firebase"
+            : "Couldn't update the leaderboard",
+          "error",
+        );
+      });
   }
   if (!$("#adm")) return;
   ({

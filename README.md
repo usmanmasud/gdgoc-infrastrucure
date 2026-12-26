@@ -111,6 +111,8 @@ Firebase's free Spark plan is enough.
 
 > **Security update (December 2026):** the leaderboard and certificate rules are stricter. Publish the latest [`firestore.rules`](firestore.rules) in the Firebase Console; pushing to GitHub does not update them.
 
+> **Leaderboard XP looks wrong?** Publish the latest [`firestore.rules`](firestore.rules), then open the admin dashboard (or click **Refresh data**). It recalculates every member's leaderboard entry from their saved progress.
+
 > The Firebase web config is not a secret. Access is controlled by `firestore.rules`: members can only read and write their own records, only admins can read all registrations, and the leaderboard shows no contact details.
 
 ## Customise
