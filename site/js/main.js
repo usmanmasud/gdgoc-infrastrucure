@@ -3,7 +3,7 @@ import * as html from "./core/html.js";
 import * as dates from "./core/dates.js";
 import * as formatting from "./core/formatting.js";
 import * as badges from "./components/badges.js";
-import { moduleStatus } from "./core/stats.js";
+import { moduleStatus, stats } from "./core/stats.js";
 import * as notifications from "./core/notifications.js";
 import * as routeGuards from "./core/route-guards.js";
 import * as navigation from "./core/navigation.js";
@@ -52,6 +52,20 @@ expose(await import("./core/router.js"));
 const $ = html.$;
 const ic = html.ic;
 const Store = context.Store;
+
+Store.setSummarizer((state) => {
+  const profile = state.profile || {};
+  const { xp, overall, streak } = stats(state);
+  return {
+    name: profile.fullName || "",
+    level: profile.level || "",
+    department: profile.department || "",
+    career: state.progress.career || profile.goal || "",
+    xp,
+    pct: overall,
+    streak,
+  };
+});
 
 function initTheme() {
   const btn = $("#themeBtn");
