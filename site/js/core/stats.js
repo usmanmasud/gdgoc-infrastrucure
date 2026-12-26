@@ -40,16 +40,16 @@ function stats(st = Store.state) {
     );
     const q = p.quizzes[m.id],
       sub = p.submissions[m.id];
-    const pct = Math.round(
-      ((done / m.labs.length) * 0.6 +
-        (q ? q.best / q.total : 0) * 0.2 +
-        (sub ? 0.2 : 0)) *
-        100,
-    );
+    // Labs 60%, best quiz score 20%, milestone 20%.
+    const exactPct =
+      (done / m.labs.length) * 60 +
+      (q ? q.best / q.total : 0) * 20 +
+      (sub ? 20 : 0);
+    const pct = Math.round(exactPct);
     mods[m.id] = { done, total: m.labs.length, quiz: q, sub, pct };
     labsDone += done;
     labsTotal += m.labs.length;
-    pctSum += pct;
+    pctSum += exactPct;
     if (sub) subs++;
     if (q) quizzes++;
     xp += done * 10 + (q ? q.best * 10 : 0) + (sub ? 30 : 0);
@@ -81,7 +81,8 @@ function stats(st = Store.state) {
     ...Object.keys(p.activity || {}),
     ...logDays,
   ]);
-  const overall = Math.round(pctSum / D.modules.length);
+  // Average the unrounded values; toFixed clears floating-point noise at .5.
+  const overall = Math.round(Number((pctSum / D.modules.length).toFixed(6)));
   const perfectQuiz = Object.values(p.quizzes).some((q) => q.best === q.total);
   const full = (ids) => ids.every((id) => mods[id].done === mods[id].total);
   const badges = [

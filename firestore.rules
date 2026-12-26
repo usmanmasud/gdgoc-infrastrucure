@@ -17,9 +17,10 @@ service cloud.firestore {
     }
 
     // Public summary for the leaderboard (name, level, dept, XP, progress). No contact details.
+    // Admins can correct entries that no longer match a member's saved progress.
     match /leaderboard/{uid} {
       allow read: if signedIn();
-      allow create, update: if isSelf(uid)
+      allow create, update: if (isSelf(uid) || isAdmin())
         && request.resource.data.xp is number
         && request.resource.data.pct is number
         && request.resource.data.streak is number;
