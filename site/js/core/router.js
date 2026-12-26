@@ -9,7 +9,7 @@ function notFound() {
         <p class="muted">The link may be outdated, or the address may be incorrect.</p>
         <div class="hero-cta">
           <a class="btn primary" href="#/">Back to home</a>
-          <a class="btn" href="#/roadmap">View the roadmap</a>
+          <a class="btn" href="#/roadmap">View modules</a>
         </div>
       </div>
     </section>`;

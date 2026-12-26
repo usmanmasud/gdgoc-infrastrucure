@@ -38,6 +38,16 @@ function stats(st = Store.state) {
       (n, _, i) => n + (p.labs[`${m.id}-${i}`] ? 1 : 0),
       0,
     );
+    const guides = m.guides || [];
+    const guidesTotal = guides.length * 3;
+    const guidesDone = guides.reduce((total, _, i) => {
+      const progress = p.topicGuides?.[`${m.id}-${i}`];
+      return (
+        total +
+        ["study", "article", "video"].filter((kind) => progress?.[kind]).length
+      );
+    }, 0);
+    const guidesPct = guidesTotal ? guidesDone / guidesTotal : 0;
     const q = p.quizzes[m.id],
       sub = p.submissions[m.id];
     // Labs 60%, best quiz score 20%, milestone 20%.
@@ -153,28 +163,28 @@ function stats(st = Store.state) {
       "foundations",
       "Foundations",
       "foundation",
-      "All labs in Weeks 1–3",
+      "All labs in Modules 1–3",
       full(["w1", "w2", "w3"]),
     ],
     [
       "containers",
       "Containerized",
       "deployed_code",
-      "All labs in Weeks 4–5",
+      "All labs in Modules 4–5",
       full(["w4", "w5"]),
     ],
     [
       "cloud",
       "Cloud Native",
       "cloud_done",
-      "All labs in Weeks 6–7",
+      "All labs in Modules 6–7",
       full(["w6", "w7"]),
     ],
     [
       "automation",
       "Automator",
       "autorenew",
-      "All labs in Week 8",
+      "All labs in Module 8",
       full(["w8"]),
     ],
     [

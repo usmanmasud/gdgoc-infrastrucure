@@ -9,7 +9,7 @@ function shuffle(a) {
 function mixedQuizTab(el) {
   const mixed = Store.state.progress.mixed;
   const pool = D.modules.flatMap((m) =>
-    m.quiz.map((q) => ({ ...q, src: `Week ${m.week}` })),
+    m.quiz.map((q) => ({ ...q, src: `Module ${m.week}` })),
   );
   const qs = shuffle(pool).slice(0, 10);
   el.innerHTML = `<section class="card pad"><div class="card-head"><div><h2>Mixed review: 10 random questions</h2><p class="muted small">Drawn from all ${D.modules.length} modules. ${mixed ? `Best: ${mixed.best}/10 · ${mixed.attempts} attempts` : "3 XP per correct answer (best score)."}</p></div>

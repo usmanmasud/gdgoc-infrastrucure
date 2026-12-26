@@ -14,13 +14,16 @@ function roadmap() {
     "Demo Day",
   ];
   view.innerHTML = `
-      <div class="page-head"><p class="eyebrow">${fmt(D.modules[0].date)} – ${fmt(P.end)}</p><h1>Semester roadmap</h1>
-      <p class="muted">Ten modules, one continuous project. About 25% theory and 75% hands-on in every session.</p></div>
+      <div class="page-head">
+        <p class="eyebrow">${fmt(D.modules[0].date)} – ${fmt(P.end)}</p>
+        <h1>Modules</h1>
+        <p class="muted">Ten modules, one continuous project. About 25% theory and 75% hands-on in every session.</p>
+      </div>
 
       <section class="card pad project">
         <h2>${ic("deployed_code", "c-blue")} The continuous project: CampusBoard</h2>
         <p class="muted">A small campus events & announcements app. Every week it grows by one layer, so you finish with a single impressive portfolio project instead of scattered exercises.</p>
-        <ol class="growth">${steps.map((t, i) => `<li><span>W${i + 1}</span>${t}</li>`).join("")}</ol>
+        <ol class="growth">${steps.map((t, i) => `<li><span>M${i + 1}</span>${t}</li>`).join("")}</ol>
       </section>
 
       <div class="legend">${Object.entries(D.tags)
@@ -34,7 +37,7 @@ function roadmap() {
             return `<li class="rm ${m.id === currentModule().id ? "is-current" : ""}">
             <div class="rm-rail"><span class="rm-dot dot-${col}">${mm.pct >= 100 ? ic("check") : m.week}</span></div>
             <a class="card rm-card" href="#/module/${m.id}">
-              <div class="rm-top"><span class="muted small">Week ${m.week} · ${fmt(m.date, { weekday: "short", day: "numeric", month: "short" })}</span><span>${chip(m.tag, D.tags[m.tag])} ${chip(lbl, col)}</span></div>
+              <div class="rm-top"><span class="muted small">Module ${m.week} · ${fmt(m.date, { weekday: "short", day: "numeric", month: "short" })}</span><span>${chip(m.tag, D.tags[m.tag])} ${chip(lbl, col)}</span></div>
               <h3>${esc(m.title)}</h3>
               <p class="muted">${esc(m.summary)}</p>
               <div class="rm-foot">${bar(mm.pct, "green")}<span class="small muted">${mm.done}/${mm.total} labs · ${mm.pct}%</span></div>

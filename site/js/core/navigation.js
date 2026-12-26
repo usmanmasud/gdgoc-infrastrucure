@@ -1,7 +1,7 @@
 // ---------- chrome ----------
 const NAV = [
   ["", "Dashboard", "space_dashboard"],
-  ["roadmap", "Roadmap", "route"],
+  ["roadmap", "Modules", "route"],
   ["practice", "Practice", "terminal"],
   ["journal", "Journal", "edit_note"],
   ["career", "Career", "work"],

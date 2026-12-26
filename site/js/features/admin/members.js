@@ -19,7 +19,7 @@ function memberDetail(r, rows) {
                 const sub = r.progress.submissions[m.id],
                   rev = r.reviews?.[m.id];
                 return `<form class="sub-review" data-mod="${m.id}">
-          <div><b>W${m.week} · ${esc(m.title)}</b><br><a href="${esc(sub.url)}" target="_blank" rel="noopener">${esc(sub.url)}</a>${sub.note ? `<p class="muted small">${esc(sub.note)}</p>` : ""}</div>
+          <div><b>Module ${m.week} · ${esc(m.title)}</b><br><a href="${esc(sub.url)}" target="_blank" rel="noopener">${esc(sub.url)}</a>${sub.note ? `<p class="muted small">${esc(sub.note)}</p>` : ""}</div>
           <div class="review-ctl"><select name="status">${[
             ["approved", "Approved"],
             ["excellent", "Excellent"],

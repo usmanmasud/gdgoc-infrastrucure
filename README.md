@@ -3,7 +3,7 @@
 **Cloud & DevOps Fundamentals · Second Semester · 8 October – 10 December 2026**
 Google Developer Groups on Campus, Bayero University Kano · Led by Usman Masud Aliyu, Infrastructure Cluster Lead
 
-InfraTrack is the cluster's learning system for this semester. Members register, follow a 10-week roadmap, tick off hands-on labs, practise in a simulated terminal, keep a learning journal, submit project milestones and plan their career track. Leads get a dashboard of every registration with progress, submissions to review and a CSV export.
+InfraTrack is the cluster's learning system for this semester. Members register, follow 10 learning modules delivered over 10 weeks, tick off hands-on labs, practise in a simulated terminal, keep a learning journal, submit project milestones and plan their career track. Leads get a dashboard of every registration with progress, submissions to review and a CSV export.
 
 ---
 
@@ -11,18 +11,18 @@ InfraTrack is the cluster's learning system for this semester. Members register,
 
 Last semester covered orientation, the intro to Cloud & DevOps, and Linux fundamentals. This semester builds on that and ends on **Demo Day, Thursday 10 December**. Sessions run every **Thursday**, and each one adds a layer to one continuous project, **CampusBoard** (a small campus events app).
 
-| Week | Date       | Module                                          | CampusBoard milestone                     |
-| ---- | ---------- | ----------------------------------------------- | ----------------------------------------- |
-| 1    | Thu 8 Oct  | Reboot: Linux Refresher & Bash Scripting        | Repo with `backup.sh` + `sysreport.sh`    |
-| 2    | Thu 15 Oct | Networking for Cloud Engineers                  | Static site served by NGINX               |
-| 3    | Thu 22 Oct | Git & GitHub Collaboration                      | Clean history, README, merged PRs         |
-| 4    | Thu 29 Oct | Containers with Docker                          | Runs anywhere with `docker run`           |
-| 5    | Thu 5 Nov  | Multi-Service Apps with Docker Compose          | Frontend + API + Postgres via Compose     |
-| 6    | Thu 12 Nov | Google Cloud I: Core Infrastructure             | Live on Google Cloud (VM / Cloud Storage) |
-| 7    | Thu 19 Nov | Google Cloud II: Serverless, Data & the AWS Map | Cloud Run + Cloud SQL, AWS mapping        |
-| 8    | Thu 26 Nov | Automation: CI/CD & Infrastructure as Code      | Auto-deploy on every push; Terraform      |
-| 9    | Thu 3 Dec  | Capstone Sprint & Career Launch                 | Team capstone deployed publicly           |
-| 10   | Thu 10 Dec | **Demo Day & Graduation**                       | Final submission + reflection             |
+| Module | Date       | Topic                                           | CampusBoard milestone                     |
+| ------ | ---------- | ----------------------------------------------- | ----------------------------------------- |
+| 1      | Thu 8 Oct  | Reboot: Linux Refresher & Bash Scripting        | Repo with `backup.sh` + `sysreport.sh`    |
+| 2      | Thu 15 Oct | Networking for Cloud Engineers                  | Static site served by NGINX               |
+| 3      | Thu 22 Oct | Git & GitHub Collaboration                      | Clean history, README, merged PRs         |
+| 4      | Thu 29 Oct | Containers with Docker                          | Runs anywhere with `docker run`           |
+| 5      | Thu 5 Nov  | Multi-Service Apps with Docker Compose          | Frontend + API + Postgres via Compose     |
+| 6      | Thu 12 Nov | Google Cloud I: Core Infrastructure             | Live on Google Cloud (VM / Cloud Storage) |
+| 7      | Thu 19 Nov | Google Cloud II: Serverless, Data & the AWS Map | Cloud Run + Cloud SQL, AWS mapping        |
+| 8      | Thu 26 Nov | Automation: CI/CD & Infrastructure as Code      | Auto-deploy on every push; Terraform      |
+| 9      | Thu 3 Dec  | Capstone Sprint & Career Launch                 | Team capstone deployed publicly           |
+| 10     | Thu 10 Dec | **Demo Day & Graduation**                       | Final submission + reflection             |
 
 **Principles** (carried over from the original outline):
 
@@ -31,7 +31,7 @@ Last semester covered orientation, the intro to Cloud & DevOps, and Linux fundam
 - One continuous project instead of scattered exercises.
 - Fundamentals first. Kubernetes, advanced Terraform and observability come next semester and through each member's career track.
 
-Every module in the app has objectives, topics, 6–7 labs, a challenge, a project milestone with a submission form, a 5-question quiz and curated resources. All of this lives in [`site/js/data.js`](site/js/data.js).
+Every module in the app has objectives, topics with a study guide, an article and a video, 6–7 labs, a challenge, a project milestone with a submission form, a 5-question quiz and curated resources. The hardcoded content is split into segment files in [`site/doc/`](site/doc/), then assembled by [`site/js/data.js`](site/js/data.js).
 
 ### What members get
 
@@ -39,7 +39,7 @@ Every module in the app has objectives, topics, 6–7 labs, a challenge, a proje
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Registration**         | Name, reg no, email, phone, faculty, department, level, semester, gender, last-semester attendance, laptop/OS, Linux comfort (1–5), prior experience, GitHub, LinkedIn, career goal, weekly hours, goals, notes, consent |
 | **Dashboard**            | Overall progress, XP, streak, hours this week vs their goal, this week's labs, next session countdown, badges                                                                                                            |
-| **Roadmap & modules**    | Tickable labs, challenge, milestone submission, quiz with explanations, resources                                                                                                                                        |
+| **Modules**              | Topic accordions with study guides, article/video links and completion tracking; tickable labs, challenge, milestone submission, quiz with explanations, resources                                                      |
 | **Practice**             | 55 terminal drills (Linux, networking, Git, Docker, gcloud, Terraform), mixed quizzes, flashcards (incl. GCP↔AWS↔Azure map), 20 interview questions with model answers                                                   |
 | **Journal**              | Daily entries (minutes, module, what I learned, blockers) and a semester activity heatmap                                                                                                                                |
 | **Career**               | 6 tracks (Cloud Engineer, DevOps, SRE, Cloud Security, Builder, Exploring) with roles, skills, a 5-step plan for after 10 Dec and certifications                                                                         |
@@ -51,6 +51,8 @@ Every module in the app has objectives, topics, 6–7 labs, a challenge, a proje
 | **Profile & account**    | Top-right menu links to settings and logout. Members can delete their InfraTrack profile, progress and leaderboard entry; their sign-in account and certificates remain                                                    |
 
 **XP:** lab 10 · quiz 10 per correct answer (best score) · milestone 30 · drill 5 (2 if the answer was revealed) · journal day 5 · setup item 5 · flashcard 2 · interview answer 3. There are 15 badges.
+
+Each topic's study guide, article and video is worth one learning point. Topic-guide completion contributes 20% of weekly progress; the remaining 80% retains the existing lab, quiz and milestone weighting. Learning points contribute to progress, not XP.
 
 ### What leads get (Admin page)
 
@@ -118,9 +120,12 @@ Firebase's free Spark plan is enough.
 | What                                           | Where                                                 |
 | ---------------------------------------------- | ----------------------------------------------------- |
 | Dates, lead name, session note, community link | `PROGRAM` in `site/js/config.js`                      |
-| Modules, labs, quizzes, resources              | `modules` in `site/js/data.js`                        |
-| Drills, flashcards, interview questions        | `drills`, `cards`, `interview` in `site/js/data.js`   |
-| Career tracks                                  | `careers` in `site/js/data.js`                        |
+| Modules, labs, quizzes, resources              | `site/doc/modules.js`                                 |
+| Setup checklist                                | `site/doc/setup.js`                                   |
+| Drills and drill categories                    | `site/doc/drills.js`                                  |
+| Flashcards, interview questions                | `site/doc/cards.js`, `site/doc/interview.js`          |
+| Career tracks                                  | `site/doc/careers.js`                                 |
+| Tags, resources, community, session format     | Other segment files in `site/doc/`                    |
 | Colours & layout                               | `site/css/styles.css` (GDG palette tokens at the top) |
 
 > Lab progress is stored by position. Mid-semester, **add** labs at the end of a module's list rather than reordering or deleting them.
@@ -133,7 +138,8 @@ site/
   css/styles.css    GDG theme, light & dark
   js/main.js        feature-module entry point
   js/config.js      program settings + Firebase config
-  js/data.js        curriculum and practice content
+  doc/              hardcoded content split by segment
+  js/data.js        imports and assembles content for the app
   js/store.js       storage (localStorage or Firebase)
   js/media.js       flyer and certificate drawing (canvas)
   js/core/           routing, shared helpers, notifications and stats
