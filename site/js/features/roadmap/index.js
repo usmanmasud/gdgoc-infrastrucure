@@ -14,8 +14,11 @@ function roadmap() {
     "Demo Day",
   ];
   view.innerHTML = `
-      <div class="page-head"><p class="eyebrow">${fmt(D.modules[0].date)} – ${fmt(P.end)}</p><h1>Semester roadmap</h1>
-      <p class="muted">Ten modules, one continuous project. About 25% theory and 75% hands-on in every session.</p></div>
+      <div class="page-head">
+        <p class="eyebrow">${fmt(D.modules[0].date)} – ${fmt(P.end)}</p>
+        <h1>Semester roadmap</h1>
+        <p class="muted">Ten modules, one continuous project. About 25% theory and 75% hands-on in every session.</p>
+      </div>
 
       <section class="card pad project">
         <h2>${ic("deployed_code", "c-blue")} The continuous project: CampusBoard</h2>

@@ -31,7 +31,7 @@ Last semester covered orientation, the intro to Cloud & DevOps, and Linux fundam
 - One continuous project instead of scattered exercises.
 - Fundamentals first. Kubernetes, advanced Terraform and observability come next semester and through each member's career track.
 
-Every module in the app has objectives, topics, 6–7 labs, a challenge, a project milestone with a submission form, a 5-question quiz and curated resources. All of this lives in [`site/js/data.js`](site/js/data.js).
+Every module in the app has objectives, topics, 6–7 labs, a challenge, a project milestone with a submission form, a 5-question quiz and curated resources. The hardcoded content is split into segment files in [`site/doc/`](site/doc/), then assembled by [`site/js/data.js`](site/js/data.js).
 
 ### What members get
 
@@ -116,9 +116,12 @@ Firebase's free Spark plan is enough.
 | What                                           | Where                                                 |
 | ---------------------------------------------- | ----------------------------------------------------- |
 | Dates, lead name, session note, community link | `PROGRAM` in `site/js/config.js`                      |
-| Modules, labs, quizzes, resources              | `modules` in `site/js/data.js`                        |
-| Drills, flashcards, interview questions        | `drills`, `cards`, `interview` in `site/js/data.js`   |
-| Career tracks                                  | `careers` in `site/js/data.js`                        |
+| Modules, labs, quizzes, resources              | `site/doc/modules.js`                                 |
+| Setup checklist                                | `site/doc/setup.js`                                   |
+| Drills and drill categories                    | `site/doc/drills.js`                                  |
+| Flashcards, interview questions                | `site/doc/cards.js`, `site/doc/interview.js`          |
+| Career tracks                                  | `site/doc/careers.js`                                 |
+| Tags, resources, community, session format     | Other segment files in `site/doc/`                    |
 | Colours & layout                               | `site/css/styles.css` (GDG palette tokens at the top) |
 
 > Lab progress is stored by position. Mid-semester, **add** labs at the end of a module's list rather than reordering or deleting them.
@@ -131,7 +134,8 @@ site/
   css/styles.css    GDG theme, light & dark
   js/main.js        feature-module entry point
   js/config.js      program settings + Firebase config
-  js/data.js        curriculum and practice content
+  doc/              hardcoded content split by segment
+  js/data.js        imports and assembles content for the app
   js/store.js       storage (localStorage or Firebase)
   js/media.js       flyer and certificate drawing (canvas)
   js/core/           routing, shared helpers, notifications and stats
