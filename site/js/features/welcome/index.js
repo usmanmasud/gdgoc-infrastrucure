@@ -24,9 +24,9 @@ function welcome() {
                   : `<a class="btn primary lg" href="#/register">${ic("how_to_reg")}Register for the semester</a>`
             }
 
-            <a class="btn ghost lg" href="#roadmap-preview">See the roadmap</a>
+            <a class="btn ghost lg" href="#roadmap-preview">See modules</a>
           </div>
-          ${nxt ? `<p class="muted small">Next session: <b>Week ${nxt.week} — ${esc(nxt.title)}</b>, ${fmt(nxt.date, { weekday: "long", day: "numeric", month: "long" })}</p>` : ""}
+          ${nxt ? `<p class="muted small">Next session: <b>Module ${nxt.week} — ${esc(nxt.title)}</b>, ${fmt(nxt.date, { weekday: "long", day: "numeric", month: "long" })}</p>` : ""}
         </div>
         <div class="hero-art" aria-hidden="true">${heroArt()}</div>
       </section>
@@ -35,7 +35,7 @@ function welcome() {
           [
             "route",
             "blue",
-            "Structured roadmap",
+            "Structured modules",
             "Ten weekly modules with objectives, labs, challenges and a project milestone.",
           ],
           [
@@ -67,7 +67,7 @@ function welcome() {
         <h2>The semester at a glance</h2>
         <p class="muted">Every week adds a layer to one project, <b>CampusBoard</b>, so you finish with a real, deployed portfolio piece.</p>
         <ol class="preview-list">
-          ${D.modules.map((m) => `<li><span class="pl-date">${fmt(m.date)}</span><span class="pl-week">W${m.week}</span><span class="pl-title">${esc(m.title)}</span>${chip(m.tag, D.tags[m.tag])}</li>`).join("")}
+          ${D.modules.map((m) => `<li><span class="pl-date">${fmt(m.date)}</span><span class="pl-week">M${m.week}</span><span class="pl-title">${esc(m.title)}</span>${chip(m.tag, D.tags[m.tag])}</li>`).join("")}
         </ol>
       </section>
       <footer class="foot muted small">${esc(P.chapter)} · ${esc(P.cluster)} · Led by ${esc(P.lead)}</footer>`;

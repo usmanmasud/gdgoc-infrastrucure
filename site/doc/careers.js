@@ -155,7 +155,7 @@
       roles: ["Any of the above, once you've tried them"],
       skills: ["Linux", "Networking", "Git", "Docker", "One cloud"],
       steps: [
-        "Finish every lab in this semester's roadmap",
+        "Finish every lab in this semester's modules",
         "Complete one Google Cloud Arcade game per month",
         "Try one mini project from each track above",
         "Talk to a working engineer at a cluster guest talk",

@@ -26,7 +26,7 @@
     },
     {
       name: "Mock Interviews & CV Reviews",
-      when: "Week 9",
+      when: "Module 9",
       what: "Practice questions and portfolio feedback before Demo Day.",
     },
   ];

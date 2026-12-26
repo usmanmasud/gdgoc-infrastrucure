@@ -1488,7 +1488,7 @@
         "Add a workflow status badge to your README",
       ],
       challenge:
-        "Use Terraform to create Week 6's VM and firewall rule with one terraform apply, using variables for the region and machine type.",
+        "Use Terraform to create Module 6's VM and firewall rule with one terraform apply, using variables for the region and machine type.",
       deliverable:
         "Every push to main redeploys CampusBoard automatically, with no manual steps.",
       resources: [

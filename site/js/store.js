@@ -35,6 +35,7 @@ window.InfraStore = (() => {
     profile: null,
     progress: {
       labs: {},
+      topicGuides: {},
       setup: {},
       quizzes: {},
       mixed: null,

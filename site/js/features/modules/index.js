@@ -1,5 +1,14 @@
 export { labItem, bindLabs, moduleView };
 
+const TOPIC_FEATURES = ["study", "article", "video"];
+const TOPIC_FEATURE_LABELS = {
+  study: "Study",
+  article: "Article",
+  video: "Video",
+};
+let expandedTopic = null;
+let expandedModuleId = null;
+
 function labItem(mid, i, text) {
   const id = `${mid}-${i}`,
     done = !!Store.state.progress.labs[id];
@@ -18,10 +27,161 @@ function bindLabs() {
   );
 }
 
+function topicFeature(m, index, kind, guide) {
+  const key = `${m.id}-${index}`;
+  const done = !!Store.state.progress.topicGuides?.[key]?.[kind];
+  const label = TOPIC_FEATURE_LABELS[kind];
+  let action;
+  if (kind === "study") {
+    action = `<button class="topic-feature-link" type="button" data-study="${index}">${ic("menu_book")}Read study guide</button>`;
+  } else {
+    const resource = guide[kind];
+    action = `<a class="topic-feature-link" href="${esc(resource.url)}" target="_blank" rel="noopener noreferrer">${ic("open_in_new")}${esc(resource.title)}</a>`;
+  }
+  const completion =
+    kind === "study"
+      ? `<span class="topic-read-status ${done ? "is-done" : ""}">${ic(done ? "check_circle" : "info")}${done ? "Read" : "Open guide to mark as read"}</span>`
+      : `<button class="btn sm topic-done ${done ? "is-done" : ""}" type="button" data-topic-done="${index}" data-topic-kind="${kind}" aria-pressed="${done}">
+          ${ic(done ? "check_circle" : "check")}${done ? "Done" : "Mark as done"}
+        </button>`;
+  return `<div class="topic-feature ${done ? "is-done" : ""}">
+    <div class="topic-feature-heading">${ic(kind === "study" ? "menu_book" : kind === "article" ? "article" : "play_circle")}<span>${label}</span></div>
+    ${action}
+    ${completion}
+  </div>`;
+}
+
+function topicItem(m, index, guide) {
+  const key = `${m.id}-${index}`;
+  const progress = Store.state.progress.topicGuides?.[key] || {};
+  const completed = TOPIC_FEATURES.filter((feature) => progress[feature]).length;
+  const pct = Math.round((completed / TOPIC_FEATURES.length) * 100);
+  const expanded = expandedTopic === index;
+  return `<li class="topic-item ${completed === TOPIC_FEATURES.length ? "is-done" : ""}">
+    <button class="topic-toggle" type="button" data-topic-toggle="${index}" aria-expanded="${expanded}" aria-controls="topic-panel-${m.id}-${index}">
+      <span class="topic-name">${esc(m.topics[index])}</span>
+      <span class="topic-progress" aria-label="${completed} of ${TOPIC_FEATURES.length} learning activities complete">${ring(pct, 44, pct === 100 ? "green" : "blue")}</span>
+      <span class="topic-chevron">${ic(expanded ? "expand_less" : "expand_more")}</span>
+    </button>
+    <div class="topic-panel" id="topic-panel-${m.id}-${index}" ${expanded ? "" : "hidden"}>
+      <p class="topic-progress-label">${completed}/${TOPIC_FEATURES.length} learning points completed</p>
+      <div class="topic-features">
+        ${TOPIC_FEATURES.map((kind) => topicFeature(m, index, kind, guide)).join("")}
+      </div>
+    </div>
+  </li>`;
+}
+
+const GUIDE_HEADINGS = [
+  "OVERVIEW",
+  "HISTORY (IF ANY)",
+  "DEFINITION",
+  "EXAMPLE USAGE",
+  "DIAGRAMS OR CODE SNIPPETS (IF APPLICABLE)",
+];
+
+function studySections(summary) {
+  const sections = [];
+  let current = null;
+  for (const line of summary.split("\n")) {
+    const heading = line.trim();
+    if (GUIDE_HEADINGS.includes(heading)) {
+      if (current) sections.push(current);
+      current = { heading, lines: [] };
+    } else if (current) current.lines.push(line);
+  }
+  if (!current) return `<p>${esc(summary)}</p>`;
+  sections.push(current);
+  return sections
+    .map(({ heading, lines }) => {
+      const content = lines.join("\n").trim();
+      const body =
+        heading === "DIAGRAMS OR CODE SNIPPETS (IF APPLICABLE)"
+          ? `<pre><code>${esc(content)}</code></pre>`
+          : content
+              .split(/\n\n+/)
+              .map((paragraph) => `<p>${esc(paragraph)}</p>`)
+              .join("");
+      return `<section class="study-section"><h3>${heading}</h3>${body}</section>`;
+    })
+    .join("");
+}
+
+function bindTopicGuides(m) {
+  $$("[data-topic-toggle]", view).forEach((button) =>
+    button.addEventListener("click", () => {
+      const index = Number(button.dataset.topicToggle);
+      expandedTopic = expandedTopic === index ? null : index;
+      rerender();
+    }),
+  );
+
+  $$("[data-study]", view).forEach((button) =>
+    button.addEventListener("click", () => {
+      const index = Number(button.dataset.study);
+      const dialog = $("#studyDialog", view);
+      $("#studyTitle", dialog).textContent = m.topics[index];
+      $("#studyContent", dialog).innerHTML = studySections(
+        m.guides[index].summary,
+      );
+      const done = !!Store.state.progress.topicGuides?.[
+        `${m.id}-${index}`
+      ]?.study;
+      const completeButton = $("#studyDone", dialog);
+      completeButton.innerHTML = `${ic(done ? "check_circle" : "check")}${done ? "Mark as unread" : "Mark as read"}`;
+      completeButton.dataset.topicIndex = String(index);
+      completeButton.setAttribute("aria-pressed", String(done));
+      dialog.showModal();
+    }),
+  );
+
+  const markDone = (index, kind) => {
+    const key = `${m.id}-${index}`;
+    const wasDone = !!Store.state.progress.topicGuides?.[key]?.[kind];
+    Store.update((progress) => {
+      progress.topicGuides ||= {};
+      const topicProgress = (progress.topicGuides[key] ||= {});
+      if (wasDone) delete topicProgress[kind];
+      else topicProgress[kind] = new Date().toISOString();
+      if (!Object.keys(topicProgress).length) delete progress.topicGuides[key];
+    });
+    toast(
+      wasDone
+        ? `${TOPIC_FEATURE_LABELS[kind]} marked as not done`
+        : `${TOPIC_FEATURE_LABELS[kind]} completed · +1 learning point`,
+      "success",
+    );
+    rerender();
+  };
+
+  $$("[data-topic-done]", view).forEach((button) =>
+    button.addEventListener("click", () =>
+      markDone(Number(button.dataset.topicDone), button.dataset.topicKind),
+    ),
+  );
+
+  const dialog = $("#studyDialog", view);
+  $("#studyDone", dialog).addEventListener("click", () => {
+    const index = Number($("#studyDone", dialog).dataset.topicIndex);
+    dialog.close();
+    markDone(index, "study");
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+}
+
 // ----- module -----
 function moduleView(id) {
   const m = modById(id);
   if (!m) return go("#/roadmap");
+  if (!Array.isArray(m.guides) || m.guides.length !== m.topics.length) {
+    throw new Error(`Module ${m.id} must have one learning guide per topic.`);
+  }
+  if (expandedModuleId !== m.id) {
+    expandedModuleId = m.id;
+    expandedTopic = null;
+  }
   const s = stats(),
     mm = s.mods[m.id],
     idx = D.modules.indexOf(m);
@@ -31,9 +191,9 @@ function moduleView(id) {
   const rev = Store.reviews?.[m.id];
   const [lbl, col] = moduleStatus(m, mm);
   view.innerHTML = `
-      <nav class="crumbs"><a href="#/roadmap">Roadmap</a>${ic("chevron_right")}<span>Week ${m.week}</span></nav>
+      <nav class="crumbs"><a href="#/roadmap">Modules</a>${ic("chevron_right")}<span>Module ${m.week}</span></nav>
       <div class="page-head row">
-        <div><p class="eyebrow">Week ${m.week} · ${fmt(m.date, { weekday: "long", day: "numeric", month: "long" })}</p>
+        <div><p class="eyebrow">Module ${m.week} · ${fmt(m.date, { weekday: "long", day: "numeric", month: "long" })}</p>
         <h1>${esc(m.title)}</h1>
         <p class="muted">${esc(m.summary)}</p>
         <div class="chips">${chip(m.tag, D.tags[m.tag])} ${chip(lbl, col)}</div></div>
@@ -43,7 +203,24 @@ function moduleView(id) {
       <div class="cols">
         <div class="col-main">
           <section class="card pad"><h2>${ic("target", "c-blue")}You will be able to</h2><ul class="bullets">${m.objectives.map((o) => `<li>${esc(o)}</li>`).join("")}</ul></section>
-          <section class="card pad"><h2>${ic("topic", "c-yellow")}Topics</h2><ul class="bullets two">${m.topics.map((o) => `<li>${esc(o)}</li>`).join("")}</ul></section>
+          <section class="card pad">
+            <div class="card-head topic-card-head">
+              <div><h2>${ic("topic", "c-yellow")}Topics</h2><p class="muted small">Study, read, or watch each topic. Each completed activity earns one learning point; topic guides contribute 20% to weekly progress.</p></div>
+              ${mm.guidesTotal ? `<span class="topic-points">${mm.guidesDone}/${mm.guidesTotal} points</span>` : ""}
+            </div>
+            <ul class="topic-list">${m.topics.map((_, i) => topicItem(m, i, m.guides[i])).join("")}</ul>
+          </section>
+          <dialog class="study-dialog" id="studyDialog" aria-labelledby="studyTitle">
+            <div class="study-dialog-head">
+              <div><p class="eyebrow">Study guide</p><h2 id="studyTitle"></h2></div>
+              <button class="icon-btn" type="button" aria-label="Close study guide" data-study-close>${ic("close")}</button>
+            </div>
+            <div class="study-content" id="studyContent"></div>
+            <div class="study-dialog-actions">
+              <button class="btn" type="button" data-study-close>Close</button>
+              <button class="btn primary" type="button" id="studyDone">${ic("check")}Mark as read</button>
+            </div>
+          </dialog>
           <section class="card pad"><div class="card-head"><h2>${ic("science", "c-green")}Hands-on labs</h2><span class="muted small">${mm.done}/${mm.total} · 10 XP each</span></div>
             <ul class="checklist">${m.labs.map((l, i) => labItem(m.id, i, l)).join("")}</ul></section>
           <section class="card pad callout"><h2>${ic("bolt", "c-red")}Challenge</h2><p>${esc(m.challenge)}</p></section>
@@ -69,12 +246,16 @@ function moduleView(id) {
               <a class="quick-item" href="#/journal">${ic("edit_note", "c-yellow")}<span>Log what you learned</span></a>
             </div></section>
           <section class="pager">
-            ${prev ? `<a class="card pad pg" href="#/module/${prev.id}"><span class="muted small">${ic("arrow_back")} Week ${prev.week}</span><b>${esc(prev.title)}</b></a>` : ""}
-            ${next ? `<a class="card pad pg right" href="#/module/${next.id}"><span class="muted small">Week ${next.week} ${ic("arrow_forward")}</span><b>${esc(next.title)}</b></a>` : ""}
+            ${prev ? `<a class="card pad pg" href="#/module/${prev.id}"><span class="muted small">${ic("arrow_back")} Module ${prev.week}</span><b>${esc(prev.title)}</b></a>` : ""}
+            ${next ? `<a class="card pad pg right" href="#/module/${next.id}"><span class="muted small">Module ${next.week} ${ic("arrow_forward")}</span><b>${esc(next.title)}</b></a>` : ""}
           </section>
         </aside>
       </div>`;
   bindLabs();
+  bindTopicGuides(m);
+  $$("[data-study-close]", view).forEach((button) =>
+    button.addEventListener("click", () => $("#studyDialog", view).close()),
+  );
   $("#subForm").onsubmit = (e) => {
     e.preventDefault();
     const fd = new FormData(e.target),

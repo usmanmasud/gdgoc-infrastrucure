@@ -33,7 +33,7 @@ function dashboard() {
       <div class="cols">
         <div class="col-main">
           <section class="card pad">
-            <div class="card-head"><div><p class="eyebrow">This week · Week ${cur.week}</p><h2><a href="#/module/${cur.id}">${esc(cur.title)}</a></h2></div>${ring(ms.pct, 52, "green")}</div>
+            <div class="card-head"><div><p class="eyebrow">This week · Module ${cur.week}</p><h2><a href="#/module/${cur.id}">${esc(cur.title)}</a></h2></div>${ring(ms.pct, 52, "green")}</div>
             <ul class="checklist">${cur.labs.map((l, i) => labItem(cur.id, i, l)).join("")}</ul>
             <div class="card-foot"><a class="btn" href="#/module/${cur.id}">Open module ${ic("arrow_forward")}</a>
             ${ms.quiz ? chip(`Quiz ${ms.quiz.best}/${ms.quiz.total}`, "green") : chip("Quiz not taken", "muted")}
@@ -41,12 +41,12 @@ function dashboard() {
           </section>
 
           <section class="card pad">
-            <div class="card-head"><h2>Semester roadmap</h2><a href="#/roadmap" class="link">View all</a></div>
+            <div class="card-head"><h2>Semester modules</h2><a href="#/roadmap" class="link">View modules</a></div>
             <div class="timeline-mini">${D.modules
               .map((m) => {
                 const mm = s.mods[m.id],
                   [lbl, col] = moduleStatus(m, mm);
-                return `<a href="#/module/${m.id}" class="tm ${m.id === cur.id ? "is-current" : ""}" title="Week ${m.week}: ${esc(m.title)} — ${lbl}"><span class="tm-dot dot-${col}">${mm.pct >= 100 ? ic("check") : m.week}</span><span class="tm-date">${fmt(m.date)}</span>${bar(mm.pct, col === "muted" ? "blue" : col)}</a>`;
+                return `<a href="#/module/${m.id}" class="tm ${m.id === cur.id ? "is-current" : ""}" title="Module ${m.week}: ${esc(m.title)} — ${lbl}"><span class="tm-dot dot-${col}">${mm.pct >= 100 ? ic("check") : m.week}</span><span class="tm-date">${fmt(m.date)}</span>${bar(mm.pct, col === "muted" ? "blue" : col)}</a>`;
               })
               .join("")}</div>
             <div class="semester-bar"><span class="muted small">${fmt(P.start)}</span>${bar(Math.round((passed / totalDays) * 100), "yellow")}<span class="muted small">${fmt(P.end)}</span></div>
