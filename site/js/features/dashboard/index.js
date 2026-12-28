@@ -4,7 +4,8 @@ function dashboard() {
   const st = Store.state,
     pr = st.profile,
     s = stats(),
-    cur = currentModule(),
+    progression = s.progression,
+    cur = progression.current,
     nxt = nextSession();
   const h = new Date().getHours();
   const greet =
@@ -12,7 +13,7 @@ function dashboard() {
   const totalDays = daysBetween(P.start, P.end),
     passed = Math.max(0, Math.min(totalDays, daysBetween(P.start, todayStr())));
   const left = Math.max(0, daysBetween(todayStr(), P.end));
-  const ms = s.mods[cur.id];
+  const ms = cur ? s.mods[cur.id] : null;
   const goal = HOURS_GOAL[pr.hours] || 4;
   const earned = s.badges.filter((b) => b.earned);
   const nextBadge = s.badges.find((b) => !b.earned);
@@ -33,20 +34,29 @@ function dashboard() {
       <div class="cols">
         <div class="col-main">
           <section class="card pad">
-            <div class="card-head"><div><p class="eyebrow">This week · Module ${cur.week}</p><h2><a href="#/module/${cur.id}">${esc(cur.title)}</a></h2></div>${ring(ms.pct, 52, "green")}</div>
+            ${
+              cur
+                ? `<div class="card-head"><div><p class="eyebrow">Current module · Module ${cur.week}</p><h2><a href="#/module/${cur.id}">${esc(cur.title)}</a></h2></div>${ring(ms.pct, 52, "green")}</div>
             <ul class="checklist">${cur.labs.map((l, i) => labItem(cur.id, i, l)).join("")}</ul>
             <div class="card-foot"><a class="btn" href="#/module/${cur.id}">Open module ${ic("arrow_forward")}</a>
             ${ms.quiz ? chip(`Quiz ${ms.quiz.best}/${ms.quiz.total}`, "green") : chip("Quiz not taken", "muted")}
-            ${ms.sub ? chip("Milestone submitted", "green") : chip("Milestone due", "yellow")}</div>
+            ${ms.sub ? chip("Milestone submitted", "green") : chip("Milestone due", "yellow")}</div>`
+                : `<div class="card-head"><div><p class="eyebrow">Track complete</p><h2>You completed every module</h2><p class="muted">Your learning path is complete. You can revisit any module from the roadmap.</p></div>${ring(100, 52, "green")}</div>
+            <div class="card-foot"><a class="btn" href="#/roadmap">Review modules ${ic("arrow_forward")}</a></div>`
+            }
           </section>
 
           <section class="card pad">
             <div class="card-head"><h2>Semester modules</h2><a href="#/roadmap" class="link">View modules</a></div>
             <div class="timeline-mini">${D.modules
               .map((m) => {
-                const mm = s.mods[m.id],
-                  [lbl, col] = moduleStatus(m, mm);
-                return `<a href="#/module/${m.id}" class="tm ${m.id === cur.id ? "is-current" : ""}" title="Module ${m.week}: ${esc(m.title)} — ${lbl}"><span class="tm-dot dot-${col}">${mm.pct >= 100 ? ic("check") : m.week}</span><span class="tm-date">${fmt(m.date)}</span>${bar(mm.pct, col === "muted" ? "blue" : col)}</a>`;
+                const mm = s.mods[m.id];
+                const [lbl, col] = moduleStatus(m, progression);
+                const state = progression.stateFor(m);
+                const content = `<span class="tm-dot dot-${col}">${state === "completed" ? ic("check") : m.week}</span><span class="tm-date">${fmt(m.date)}</span>${bar(mm.pct, col === "muted" ? "blue" : col)}`;
+                return state === "locked"
+                  ? `<div class="tm is-locked" aria-disabled="true" title="Module ${m.week}: ${esc(m.title)} — ${lbl}">${content}</div>`
+                  : `<a href="#/module/${m.id}" class="tm ${m.id === cur?.id ? "is-current" : ""}" title="Module ${m.week}: ${esc(m.title)} — ${lbl}">${content}</a>`;
               })
               .join("")}</div>
             <div class="semester-bar"><span class="muted small">${fmt(P.start)}</span>${bar(Math.round((passed / totalDays) * 100), "yellow")}<span class="muted small">${fmt(P.end)}</span></div>

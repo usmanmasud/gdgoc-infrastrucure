@@ -1,6 +1,7 @@
 // ----- roadmap -----
 function roadmap() {
   const s = stats();
+  const progression = s.progression;
   const steps = [
     "Bash scripts",
     "Static site on NGINX",
@@ -32,16 +33,32 @@ function roadmap() {
       <ol class="roadmap">
         ${D.modules
           .map((m) => {
-            const mm = s.mods[m.id],
-              [lbl, col] = moduleStatus(m, mm);
-            return `<li class="rm ${m.id === currentModule().id ? "is-current" : ""}">
-            <div class="rm-rail"><span class="rm-dot dot-${col}">${mm.pct >= 100 ? ic("check") : m.week}</span></div>
-            <a class="card rm-card" href="#/module/${m.id}">
+            const mm = s.mods[m.id];
+            const moduleState = progression.stateFor(m);
+            const completed = moduleState === "completed";
+            const available = moduleState === "available";
+            const locked = moduleState === "locked";
+            const previous = D.modules[D.modules.indexOf(m) - 1];
+            const [lbl, col] = moduleStatus(m, progression);
+            return `<li class="rm ${available ? "is-current" : ""} ${locked ? "is-locked" : ""}">
+            <div class="rm-rail"><span class="rm-dot dot-${col}">${completed ? ic("check") : m.week}</span></div>
+            <div class="card rm-card" ${locked ? 'aria-disabled="true"' : ""}>
               <div class="rm-top"><span class="muted small">Module ${m.week} · ${fmt(m.date, { weekday: "short", day: "numeric", month: "short" })}</span><span>${chip(m.tag, D.tags[m.tag])} ${chip(lbl, col)}</span></div>
               <h3>${esc(m.title)}</h3>
               <p class="muted">${esc(m.summary)}</p>
-              <div class="rm-foot">${bar(mm.pct, "green")}<span class="small muted">${mm.done}/${mm.total} labs · ${mm.pct}%</span></div>
-            </a></li>`;
+              ${locked
+                ? `<p class="rm-lock-hint">${ic("lock")} Complete Module ${previous.week} to unlock.</p>`
+                : ""}
+              ${available
+                ? `<a class="btn primary rm-action" href="#/module/${m.id}">${ic("arrow_forward")} Continue Module ${m.week}</a>`
+                : ""}
+              ${completed
+                ? `<a class="btn ghost rm-action" href="#/module/${m.id}">${ic("visibility")} Review Module ${m.week}</a>`
+                : ""}
+              ${!locked && !available && !completed
+                ? `<div class="rm-foot">${bar(mm.pct, "green")}<span class="small muted">${mm.done}/${mm.total} labs · ${mm.pct}%</span></div>`
+                : ""}
+            </div></li>`;
           })
           .join("")}
       </ol>

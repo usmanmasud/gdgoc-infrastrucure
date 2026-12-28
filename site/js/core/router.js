@@ -25,6 +25,8 @@ function route() {
   const needsAuth = Store.mode === "firebase" && !Store.user;
   const registered = !!Store.state.profile;
   let target = name;
+  let targetArg = arg;
+  let routeNotice = "";
   if (unknownRoute) target = "not-found";
   else if (
     Store.mode === "local" &&
@@ -43,11 +45,31 @@ function route() {
     !(Store.mode === "local" && Store.localSignedOut && name === "welcome")
   )
     target = "";
-  if (!unknownRoute && target !== name)
-    history.replaceState(null, "", `#/${target}`);
+  if (target === "module" && targetArg) {
+    const requested = modById(targetArg);
+    if (requested) {
+      const progression = stats().progression;
+      if (progression.stateFor(requested) === "locked") {
+        const current = progression.current;
+        target = current ? "module" : "roadmap";
+        targetArg = current?.id;
+        routeNotice = current
+          ? `Module ${requested.week} is locked. Complete Module ${current.week} first; taking you there.`
+          : `Module ${requested.week} is locked. Your track is complete; opening the roadmap.`;
+      }
+    }
+  }
+  if (!unknownRoute && (target !== name || targetArg !== arg)) {
+    const hash =
+      target === "module" && targetArg
+        ? `#/module/${targetArg}`
+        : `#/${target}`;
+    history.replaceState(null, "", hash);
+  }
   const fn = ROUTES[target];
-  fn(target === name ? arg : undefined);
+  fn(target === name ? targetArg : undefined);
   renderChrome();
+  if (routeNotice) toast(routeNotice, "error");
   if (location.hash !== lastHash) {
     window.scrollTo(0, 0);
     lastHash = location.hash;

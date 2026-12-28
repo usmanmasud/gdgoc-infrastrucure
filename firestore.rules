@@ -1,4 +1,4 @@
-rules_version = '2';
+rules_version = '3';
 
 // Firestore security rules for InfraTrack (GDGoC BUK Infrastructure Cluster).
 // Paste into Firebase Console → Firestore Database → Rules, then Publish.
@@ -8,6 +8,151 @@ service cloud.firestore {
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
     function isAdmin() {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function validCurrentModule() {
+      return !("currentModule" in request.resource.data)
+        || (
+          request.resource.data.currentModule is string
+          && request.resource.data.currentModule in [
+            "complete", "w1", "w2", "w3", "w4", "w5",
+            "w6", "w7", "w8", "w9", "w10"
+          ]
+        );
+    }
+    function validChatUser() {
+      return request.resource.data.keys().hasOnly([
+          "displayName", "lastInitial", "updatedAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "displayName", "lastInitial", "updatedAt"
+        ])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 80
+        && request.resource.data.lastInitial is string
+        && request.resource.data.lastInitial.size() <= 2
+        && request.resource.data.updatedAt is timestamp;
+    }
+    function validMentionAt(data, index) {
+      return data.mentions.size() <= index
+        || (
+          data.mentions[index] is map
+          && data.mentions[index].keys().hasOnly(["uid", "label"])
+          && data.mentions[index].keys().hasAll(["uid", "label"])
+          && data.mentions[index].uid is string
+          && data.mentions[index].uid.size() > 0
+          && data.mentions[index].uid.size() <= 128
+          && data.mentions[index].label is string
+          && data.mentions[index].label.size() > 0
+          && data.mentions[index].label.size() <= 100
+          && exists(/databases/$(database)/documents/chatUsers/$(data.mentions[index].uid))
+        );
+    }
+    function validMentions(data) {
+      return data.mentions is list
+        && data.mentions.size() <= 8
+        && validMentionAt(data, 0)
+        && validMentionAt(data, 1)
+        && validMentionAt(data, 2)
+        && validMentionAt(data, 3)
+        && validMentionAt(data, 4)
+        && validMentionAt(data, 5)
+        && validMentionAt(data, 6)
+        && validMentionAt(data, 7);
+    }
+    function validDiscussionPost(data) {
+      return signedIn()
+        && data.keys().hasOnly([
+          "authorUid", "authorName", "authorLastInitial",
+          "text", "mentions", "createdAt"
+        ])
+        && data.keys().hasAll([
+          "authorUid", "authorName", "authorLastInitial",
+          "text", "mentions", "createdAt"
+        ])
+        && data.authorUid == request.auth.uid
+        && data.authorName is string
+        && data.authorName.size() > 0
+        && data.authorName.size() <= 80
+        && data.authorLastInitial is string
+        && data.authorLastInitial.size() <= 2
+        && data.text is string
+        && data.text.size() > 0
+        && data.text.size() <= 1000
+        && validMentions(data)
+        && data.createdAt is timestamp
+        && exists(/databases/$(database)/documents/chatUsers/$(request.auth.uid))
+        && data.authorName == get(/databases/$(database)/documents/chatUsers/$(request.auth.uid)).data.displayName
+        && data.authorLastInitial == get(/databases/$(database)/documents/chatUsers/$(request.auth.uid)).data.lastInitial;
+    }
+    function mentionsUser(data, uid) {
+      return data.mentions is list
+        && data.mentions.size() <= 8
+        && (
+          (data.mentions.size() > 0 && data.mentions[0].uid == uid)
+          || (data.mentions.size() > 1 && data.mentions[1].uid == uid)
+          || (data.mentions.size() > 2 && data.mentions[2].uid == uid)
+          || (data.mentions.size() > 3 && data.mentions[3].uid == uid)
+          || (data.mentions.size() > 4 && data.mentions[4].uid == uid)
+          || (data.mentions.size() > 5 && data.mentions[5].uid == uid)
+          || (data.mentions.size() > 6 && data.mentions[6].uid == uid)
+          || (data.mentions.size() > 7 && data.mentions[7].uid == uid)
+        );
+    }
+    function validDiscussionNotification(uid, notificationId, data) {
+      return data.sourceType == "discussion"
+        && !("replyId" in data)
+        && data.discussionId is string
+        && data.discussionId.size() > 0
+        && data.discussionId.size() <= 128
+        && notificationId == "d_" + data.discussionId + "_" + uid
+        && getAfter(/databases/$(database)/documents/leaderboardDiscussions/$(data.discussionId)).data.authorUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/leaderboardDiscussions/$(data.discussionId)).data.authorName == data.actorName
+        && getAfter(/databases/$(database)/documents/leaderboardDiscussions/$(data.discussionId)).data.text == data.text
+        && mentionsUser(getAfter(/databases/$(database)/documents/leaderboardDiscussions/$(data.discussionId)).data, uid);
+    }
+    function validReplyNotification(uid, notificationId, data) {
+      return data.sourceType == "reply"
+        && "replyId" in data
+        && data.discussionId is string
+        && data.discussionId.size() > 0
+        && data.discussionId.size() <= 128
+        && data.replyId is string
+        && data.replyId.size() > 0
+        && data.replyId.size() <= 128
+        && notificationId == "r_" + data.discussionId + "_" + data.replyId + "_" + uid
+        && getAfter(/databases/$(database)/documents/leaderboardDiscussions/$(data.discussionId)/replies/$(data.replyId)).data.authorUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/leaderboardDiscussions/$(data.discussionId)/replies/$(data.replyId)).data.authorName == data.actorName
+        && getAfter(/databases/$(database)/documents/leaderboardDiscussions/$(data.discussionId)/replies/$(data.replyId)).data.text == data.text
+        && mentionsUser(getAfter(/databases/$(database)/documents/leaderboardDiscussions/$(data.discussionId)/replies/$(data.replyId)).data, uid);
+    }
+    function validNotification(uid, notificationId) {
+      let data = request.resource.data;
+      return signedIn()
+        && request.auth.uid != uid
+        && data.keys().hasAll([
+          "sourceType", "discussionId", "actorUid", "actorName",
+          "text", "createdAt", "read", "readAt"
+        ])
+        && data.keys().hasOnly([
+          "sourceType", "discussionId", "replyId", "actorUid",
+          "actorName", "text", "createdAt", "read", "readAt"
+        ])
+        && data.actorUid == request.auth.uid
+        && data.actorName is string
+        && data.actorName.size() > 0
+        && data.actorName.size() <= 80
+        && data.text is string
+        && data.text.size() > 0
+        && data.text.size() <= 1000
+        && data.createdAt is timestamp
+        && data.createdAt == request.time
+        && data.read == false
+        && data.readAt == null
+        && (
+          validDiscussionNotification(uid, notificationId, data)
+          || validReplyNotification(uid, notificationId, data)
+        );
     }
 
     // Full registration + progress. Private to the member and cluster admins.
@@ -23,8 +168,47 @@ service cloud.firestore {
       allow create, update: if (isSelf(uid) || isAdmin())
         && request.resource.data.xp is number
         && request.resource.data.pct is number
-        && request.resource.data.streak is number;
+        && request.resource.data.streak is number
+        && validCurrentModule();
       allow delete: if isSelf(uid);
+    }
+
+    // Minimal, chat-only identity. No profile or contact details are exposed.
+    match /chatUsers/{uid} {
+      allow read: if signedIn();
+      allow create, update: if (isSelf(uid) || isAdmin())
+        && validChatUser();
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+
+    // Posts are immutable for members; admins can remove content for moderation.
+    match /leaderboardDiscussions/{discussionId} {
+      allow read: if signedIn();
+      allow create: if validDiscussionPost(request.resource.data);
+      allow update, delete: if isAdmin();
+
+      match /replies/{replyId} {
+        allow read: if signedIn()
+          && exists(/databases/$(database)/documents/leaderboardDiscussions/$(discussionId));
+        allow create: if exists(/databases/$(database)/documents/leaderboardDiscussions/$(discussionId))
+          && validDiscussionPost(request.resource.data);
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // The author can create only the deterministic notification for a UID
+    // mentioned in that exact post. Recipients alone can read or mark it read.
+    match /notifications/{uid}/items/{notificationId} {
+      allow read: if isSelf(uid);
+      allow create: if validNotification(uid, notificationId);
+      allow update: if isSelf(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "read", "readAt"
+        ])
+        && resource.data.read == false
+        && request.resource.data.read == true
+        && request.resource.data.readAt == request.time;
+      allow delete: if false;
     }
 
     // Mentor reviews of milestone submissions.

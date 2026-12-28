@@ -55,7 +55,7 @@ const Store = context.Store;
 
 Store.setSummarizer((state) => {
   const profile = state.profile || {};
-  const { xp, overall, streak } = stats(state);
+  const { xp, overall, streak, progression } = stats(state);
   return {
     name: profile.fullName || "",
     level: profile.level || "",
@@ -64,6 +64,7 @@ Store.setSummarizer((state) => {
     xp,
     pct: overall,
     streak,
+    currentModule: progression.current?.id || "complete",
   };
 });
 
@@ -87,6 +88,7 @@ function initTheme() {
 
 let authKey = "";
 Store.subscribe(() => {
+  globalThis.syncNotificationFeed(() => globalThis.renderChrome());
   const key = `${Store.ready}|${Store.user?.uid || ""}|${!!Store.state.profile}`;
   if (key !== authKey) {
     authKey = key;

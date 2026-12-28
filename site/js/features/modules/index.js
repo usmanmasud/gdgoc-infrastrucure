@@ -184,12 +184,28 @@ function moduleView(id) {
   }
   const s = stats(),
     mm = s.mods[m.id],
+    progression = s.progression,
     idx = D.modules.indexOf(m);
   const prev = D.modules[idx - 1],
     next = D.modules[idx + 1];
   const sub = Store.state.progress.submissions[m.id];
   const rev = Store.reviews?.[m.id];
-  const [lbl, col] = moduleStatus(m, mm);
+  const [lbl, col] = moduleStatus(m, progression);
+  const pagerItem = (neighbor, direction) => {
+    if (!neighbor) return "";
+    const side = direction === "next" ? "right" : "";
+    if (progression.stateFor(neighbor) === "locked") {
+      return `<div class="card pad pg ${side} is-locked" aria-disabled="true">
+        <span class="muted small">Module ${neighbor.week} · Locked</span>
+        <b>Complete Module ${progression.current.week} first to unlock it.</b>
+      </div>`;
+    }
+    const arrow = direction === "next" ? "arrow_forward" : "arrow_back";
+    return `<a class="card pad pg ${side}" href="#/module/${neighbor.id}">
+      <span class="muted small">${direction === "next" ? `Module ${neighbor.week}` : `${ic(arrow)} Module ${neighbor.week}`}${direction === "next" ? ` ${ic(arrow)}` : ""}</span>
+      <b>${esc(neighbor.title)}</b>
+    </a>`;
+  };
   view.innerHTML = `
       <nav class="crumbs"><a href="#/roadmap">Modules</a>${ic("chevron_right")}<span>Module ${m.week}</span></nav>
       <div class="page-head row">
@@ -246,8 +262,8 @@ function moduleView(id) {
               <a class="quick-item" href="#/journal">${ic("edit_note", "c-yellow")}<span>Log what you learned</span></a>
             </div></section>
           <section class="pager">
-            ${prev ? `<a class="card pad pg" href="#/module/${prev.id}"><span class="muted small">${ic("arrow_back")} Module ${prev.week}</span><b>${esc(prev.title)}</b></a>` : ""}
-            ${next ? `<a class="card pad pg right" href="#/module/${next.id}"><span class="muted small">Module ${next.week} ${ic("arrow_forward")}</span><b>${esc(next.title)}</b></a>` : ""}
+              ${pagerItem(prev, "previous")}
+              ${pagerItem(next, "next")}
           </section>
         </aside>
       </div>`;

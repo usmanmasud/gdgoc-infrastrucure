@@ -34,7 +34,10 @@ async function admin(tab = "overview") {
   ];
   if (!tabs.some((t) => t[0] === tab)) tab = "overview";
   view.innerHTML = `<div class="page-head row"><div><p class="eyebrow">Admin</p><h1>Cluster dashboard</h1></div>
-        <button class="btn" id="admReload">${ic("refresh")}Refresh data</button></div>
+        <div class="form-actions">
+          ${Store.mode === "firebase" ? `<button class="btn" id="admChatBackfill">${ic("group")}Backfill chat names</button>` : ""}
+          <button class="btn" id="admReload">${ic("refresh")}Refresh data</button>
+        </div></div>
       <div class="tabs" role="tablist">${tabs.map(([id, label, icon]) => `<a role="tab" href="#/admin/${id === "overview" ? "" : id}" class="${tab === id ? "active" : ""}" aria-selected="${tab === id}">${ic(icon)}${label}</a>`).join("")}</div>
       <div id="adm">${ic("progress_activity", "spin")} Loading members…</div>`;
   $("#admReload").onclick = () => {
@@ -42,6 +45,32 @@ async function admin(tab = "overview") {
     cache.spot = null;
     rerender();
   };
+  const chatBackfill = $("#admChatBackfill");
+  if (chatBackfill) {
+    chatBackfill.onclick = async () => {
+      chatBackfill.disabled = true;
+      try {
+        const members = await Store.allMembers();
+        const count = await Store.backfillChatUsers(members);
+        toast(
+          count
+            ? `Chat names updated for ${count} member${count === 1 ? "" : "s"}`
+            : "Chat names are up to date",
+          "success",
+        );
+      } catch (error) {
+        console.error(error);
+        toast(
+          error.code === "permission-denied"
+            ? "Chat names not updated: publish the latest firestore.rules first"
+            : "Couldn't backfill chat names",
+          "error",
+        );
+      } finally {
+        chatBackfill.disabled = false;
+      }
+    };
+  }
   if (!adminRows) {
     let members;
     try {

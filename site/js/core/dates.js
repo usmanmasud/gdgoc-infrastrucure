@@ -1,4 +1,5 @@
 import { D } from "./context.js";
+import { currentModule } from "./module-progression.js";
 
 // ---------- dates ----------
 const z = (n) => String(n).padStart(2, "0");
@@ -18,12 +19,6 @@ const addDays = (s, n) => {
   return ymd(d);
 };
 
-const currentModule = () => {
-  const t = todayStr();
-  let cur = D.modules[0];
-  for (const m of D.modules) if (m.date <= t) cur = m;
-  return cur;
-};
 const nextSession = () => D.modules.find((m) => m.date >= todayStr()) || null;
 const modById = (id) => D.modules.find((m) => m.id === id);
 

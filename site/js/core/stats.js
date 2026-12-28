@@ -1,5 +1,6 @@
 import { D, Store } from "./context.js";
-import { addDays, currentModule, todayStr } from "./dates.js";
+import { addDays, todayStr } from "./dates.js";
+import { moduleProgression } from "./module-progression.js";
 
 // ---------- stats ----------
 const HOURS_GOAL = { "2-4": 3, "4-6": 5, "6-10": 8, "10+": 10 };
@@ -25,8 +26,9 @@ function streaks(days) {
 }
 
 function stats(st = Store.state) {
-  const p = st.progress,
-    mods = {};
+  const p = st.progress;
+  const progression = moduleProgression(st);
+  const mods = progression.mods;
   let labsDone = 0,
     labsTotal = 0,
     xp = 0,
@@ -34,35 +36,13 @@ function stats(st = Store.state) {
     subs = 0,
     quizzes = 0;
   for (const m of D.modules) {
-    const done = m.labs.reduce(
-      (n, _, i) => n + (p.labs[`${m.id}-${i}`] ? 1 : 0),
-      0,
-    );
-    const guides = m.guides || [];
-    const guidesTotal = guides.length * 3;
-    const guidesDone = guides.reduce((total, _, i) => {
-      const progress = p.topicGuides?.[`${m.id}-${i}`];
-      return (
-        total +
-        ["study", "article", "video"].filter((kind) => progress?.[kind]).length
-      );
-    }, 0);
-    const guidesPct = guidesTotal ? guidesDone / guidesTotal : 0;
-    const q = p.quizzes[m.id],
-      sub = p.submissions[m.id];
-    // Labs 60%, best quiz score 20%, milestone 20%.
-    const exactPct =
-      (done / m.labs.length) * 60 +
-      (q ? q.best / q.total : 0) * 20 +
-      (sub ? 20 : 0);
-    const pct = Math.round(exactPct);
-    mods[m.id] = { done, total: m.labs.length, quiz: q, sub, pct };
+    const { done, total, quiz, sub, pct } = mods[m.id];
     labsDone += done;
-    labsTotal += m.labs.length;
-    pctSum += exactPct;
+    labsTotal += total;
+    pctSum += pct;
     if (sub) subs++;
-    if (q) quizzes++;
-    xp += done * 10 + (q ? q.best * 10 : 0) + (sub ? 30 : 0);
+    if (quiz) quizzes++;
+    xp += done * 10 + (quiz ? quiz.best * 10 : 0) + (sub ? 30 : 0);
   }
   const drillList = Object.values(p.drills || {});
   const drillsSolved = drillList.filter((d) => d.solved).length;
@@ -198,6 +178,7 @@ function stats(st = Store.state) {
   ].map(([id, name, icon, desc, earned]) => ({ id, name, icon, desc, earned }));
   return {
     mods,
+    progression,
     labsDone,
     labsTotal,
     xp,
@@ -217,11 +198,11 @@ function stats(st = Store.state) {
   };
 }
 
-function moduleStatus(m, ms) {
-  if (ms.pct >= 100) return ["Completed", "green"];
-  if (m.id === currentModule().id) return ["This week", "blue"];
-  if (m.date > todayStr()) return ["Upcoming", "muted"];
-  return ms.pct > 0 ? ["In progress", "yellow"] : ["Catch up", "red"];
+function moduleStatus(m, progression = moduleProgression()) {
+  const state = progression.stateFor(m);
+  if (state === "completed") return ["Completed", "green"];
+  if (state === "available") return ["Available", "blue"];
+  return ["Locked", "muted"];
 }
 
 export { HOURS_GOAL, streaks, stats, moduleStatus };

@@ -54,6 +54,12 @@ Every module in the app has objectives, topics with a study guide, an article an
 
 Each topic's study guide, article and video is worth one learning point. Topic-guide completion contributes 20% of weekly progress; the remaining 80% retains the existing lab, quiz and milestone weighting. Learning points contribute to progress, not XP.
 
+### Sequential module progression
+
+Learners can open the earliest module that has not reached 100% progress. Completing it unlocks the next module; the final module marks the track complete. Progress saved in later modules is preserved but remains locked until earlier modules are complete. Since completion is calculated from current progress, undoing an activity can relock a module and later modules. Session dates remain schedule information and do not determine access.
+
+Run the focused progression and leaderboard-sync checks with `node --test tests/*.test.mjs`.
+
 ### What leads get (Admin page)
 
 - Registered count, members active in the last 7 days, average progress, submissions awaiting review
@@ -107,13 +113,25 @@ Firebase's free Spark plan is enough.
 5. Deploy. Members now click **Continue with Google**, register once, and their progress syncs across devices.
 6. **Provision admin accounts:** create approved users in **Authentication → Users**, then create a Firestore document in `admins` whose ID is that user's UID (any field, e.g. `name: "Usman"`). Existing members can copy their UID from **Profile → Member ID**. Admins sign in at **Admin login** using Google or email/password; the login page does not allow account creation.
 
+### Chat-only user discovery
+
+The discussion feature uses a separate `chatUsers/{uid}` record containing only a first name, last initial, and update timestamp. The chat name always follows the learner's profile name; there is no separate chat-name editor. Updating a profile or signing in syncs that learner's record. Full profile names and contact details remain in the private `members` collection.
+
+Before enabling chat features, publish the latest [`firestore.rules`](firestore.rules) to both the test and main Firebase projects. Then sign in to each project as an admin, open the Admin dashboard, and choose **Backfill chat names** to create or repair records for existing members. New and returning members are synced automatically after that.
+
+Leaderboard discussions are Firebase-only. Threads live in `leaderboardDiscussions/{id}` and replies in its `replies` subcollection. A post stores its author's UID and chat-name snapshot, plain text, creation timestamp, and selected mentions as `{uid, label}` entries. Posts are limited to 1,000 characters and 8 mentions. Members can create posts but cannot edit or delete them; admins can remove posts or replies. When removing a thread in Firestore, remove its replies first because deleting a parent document does not cascade.
+
+Mention notifications persist in `notifications/{uid}/items/{notificationId}`. A post and its notifications are written atomically; Firestore rules permit only that post's author to create the deterministic notification for a UID actually mentioned in the post. Recipients alone can read notifications and mark them read. The bell shows the 50 most recent notifications and counts all unread ones; opening one marks it read and links to its discussion or reply. Notifications do not expire automatically, and remain if their discussion is removed; opening a stale link reports that the discussion or reply is unavailable. Publish the latest `firestore.rules` to both the test and main Firebase projects before expecting mention notifications to work. This setup uses Firestore rules and client batches only; it adds no Cloud Function, Firebase config, emulator, or deployment.
+
 > **Updating from an earlier version?** Learners of the Week and certificates need two new rules (`spotlights` and `certificates`). Paste the latest [`firestore.rules`](firestore.rules) into **Firestore Database → Rules** and click **Publish**, or publishing and issuing will fail with "permission denied".
 
 > **Security update (December 2026):** the leaderboard and certificate rules are stricter. Publish the latest [`firestore.rules`](firestore.rules) in the Firebase Console; pushing to GitHub does not update them.
 
+> **Testing rules changes:** publish and verify rules in the separate Firebase test project first, never production. A leaderboard summary may omit `currentModule` for older documents; if present, it must be a string containing `w1`–`w10` or `complete`. Verify valid self-writes, invalid values and types, cross-member writes, signed-out reads, and the signed-in leaderboard query before considering a rules change complete.
+
 > **Leaderboard XP looks wrong?** Publish the latest [`firestore.rules`](firestore.rules), then open the admin dashboard (or click **Refresh data**). It recalculates every member's leaderboard entry from their saved progress.
 
-> The Firebase web config is not a secret. Access is controlled by `firestore.rules`: members can only read and write their own records, only admins can read all registrations, and the leaderboard shows no contact details.
+> The Firebase web config is not a secret. Access is controlled by `firestore.rules`: members can read and write their own private member records, signed-in members can read leaderboard summaries and write only their own, and admins can read registrations and correct summaries. The leaderboard contains no contact details.
 
 ## Customise
 
@@ -146,7 +164,7 @@ site/
   js/components/     reusable UI components
   js/features/       feature-based views and interactions
   assets/           favicon
-firestore.rules     Firestore security rules
+firestore.rules     Firestore access rules for member and chat data
 .github/workflows/  GitHub Pages deployment
 ```
 
