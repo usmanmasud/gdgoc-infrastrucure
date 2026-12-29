@@ -10,7 +10,7 @@
  * config below, and set LIVE_HOST to the domain your site runs on.
  * See README.md → "Connect Firebase".
  */
-const LIVE_HOST = "usmanmasud.github.io";
+const LIVE_HOST = "localhost";
 
 window.InfraConfig = {
   FIREBASE:

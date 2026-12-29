@@ -1,4 +1,4 @@
-export { labItem, bindLabs, moduleView };
+export { labItem, bindLabs, moduleView, renderMarkdown };
 
 const TOPIC_FEATURES = ["study", "article", "video"];
 const TOPIC_FEATURE_LABELS = {
@@ -8,6 +8,7 @@ const TOPIC_FEATURE_LABELS = {
 };
 let expandedTopic = null;
 let expandedModuleId = null;
+let guideLoadSequence = 0;
 
 function labItem(mid, i, text) {
   const id = `${mid}-${i}`,
@@ -107,6 +108,146 @@ function studySections(summary) {
     .join("");
 }
 
+function guideToMarkdown(summary) {
+  const sections = [];
+  let current = null;
+  for (const line of summary.split("\n")) {
+    const heading = line.trim();
+    if (GUIDE_HEADINGS.includes(heading)) {
+      if (current) sections.push(current);
+      current = { heading, lines: [] };
+    } else if (current) current.lines.push(line);
+  }
+  if (!current) return summary;
+  sections.push(current);
+  return sections
+    .map(({ heading, lines }) => {
+      const content = lines.join("\n").trim();
+      const body = heading === "DIAGRAMS OR CODE SNIPPETS (IF APPLICABLE)"
+        ? `\n\n\`\`\`text\n${content}\n\`\`\``
+        : `\n\n${content}`;
+      return `## ${heading}${body}`;
+    })
+    .join("\n\n");
+}
+
+function markdownInline(text) {
+  const link = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let result = "";
+  let cursor = 0;
+  for (const match of text.matchAll(link)) {
+    result += esc(text.slice(cursor, match.index));
+    let safe = false;
+    try {
+      safe = ["http:", "https:"].includes(new URL(match[2]).protocol);
+    } catch {}
+    result += safe
+      ? `<a href="${esc(match[2])}" target="_blank" rel="noopener noreferrer">${esc(match[1])}</a>`
+      : esc(match[1]);
+    cursor = match.index + match[0].length;
+  }
+  return result + esc(text.slice(cursor));
+}
+
+function renderMarkdown(markdown) {
+  const lines = markdown.split("\n");
+  const html = [];
+  let paragraph = [];
+  let list = "";
+  let code = null;
+  const flushParagraph = () => {
+    if (paragraph.length) html.push(`<p>${markdownInline(paragraph.join(" "))}</p>`);
+    paragraph = [];
+  };
+  const closeList = () => {
+    if (list) html.push(`</${list}>`);
+    list = "";
+  };
+  for (const line of lines) {
+    if (line.trim().startsWith("``")) {
+      flushParagraph(); closeList();
+      if (code === null) code = [];
+      else { html.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`); code = null; }
+      continue;
+    }
+    if (code !== null) { code.push(line); continue; }
+    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    const bullet = /^\s*[-*+]\s+(.+)$/.exec(line);
+    const ordered = /^\s*\d+[.)]\s+(.+)$/.exec(line);
+    const quote = /^>\s?(.*)$/.exec(line);
+    if (heading) {
+      flushParagraph(); closeList();
+      const level = heading[1].length;
+      html.push(`<h${level}>${markdownInline(heading[2])}</h${level}>`);
+    } else if (bullet || ordered) {
+      flushParagraph();
+      const type = bullet ? "ul" : "ol";
+      if (list !== type) { closeList(); html.push(`<${type}>`); list = type; }
+      html.push(`<li>${markdownInline((bullet || ordered)[1])}</li>`);
+    } else if (quote) {
+      flushParagraph(); closeList();
+      html.push(`<blockquote><p>${markdownInline(quote[1])}</p></blockquote>`);
+    } else if (!line.trim()) {
+      flushParagraph(); closeList();
+    } else {
+      closeList(); paragraph.push(line.trim());
+    }
+  }
+  flushParagraph(); closeList();
+  if (code !== null) html.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
+  return html.join("");
+}
+
+function studyGuideHTML(summary, isMarkdown) {
+  return isMarkdown ? renderMarkdown(summary) : studySections(summary);
+}
+
+function showGuideEditor(dialog, m, index, summary, isMarkdown) {
+  const content = $("#studyContent", dialog);
+  const done = $("#studyDone", dialog);
+  const edit = $("#studyEdit", dialog);
+  done.hidden = true;
+  edit.hidden = true;
+  let markdown = guideToMarkdown(summary);
+  const canSubmit = Store.mode === "firebase" && !!Store.user;
+  content.innerHTML = `<form class="guide-editor" id="guideEditForm">
+    <label class="field"><span>Guide in Markdown</span><textarea id="guideMarkdown" rows="16" maxlength="20000" required>${esc(markdown)}</textarea></label>
+    <p class="muted small">Use headings, paragraphs, lists, links, blockquotes, and fenced code blocks. Raw HTML is not supported.</p>
+    <h3>Preview</h3><div class="guide-preview" id="guidePreview">${renderMarkdown(markdown)}</div>
+    <div class="form-actions"><button class="btn" type="button" id="guideEditCancel">Back to guide</button><button class="btn primary" type="submit" ${canSubmit ? "" : "disabled"}>${ic("send")}Request to override current content</button></div>
+    <p class="muted small" role="status">${Store.mode === "firebase" && Store.user ? "An admin will review your request before it is published." : "Sign in with Firebase to submit a shared request."}</p>
+  </form>`;
+  const input = $("#guideMarkdown", content);
+  $("#guidePreview", content).innerHTML = renderMarkdown(markdown);
+  input.addEventListener("input", () => {
+    markdown = input.value;
+    $("#guidePreview", content).innerHTML = renderMarkdown(markdown);
+  });
+  $("#guideEditCancel", content).onclick = () => {
+    content.innerHTML = studyGuideHTML(summary, isMarkdown);
+    done.hidden = false;
+    edit.hidden = false;
+  };
+  $("#guideEditForm", content).onsubmit = async (event) => {
+    event.preventDefault();
+    const button = event.submitter;
+    button.disabled = true;
+    try {
+      await Store.submitGuideRequest({
+        moduleId: m.id,
+        topicId: D.topicGuideId(m.id, m.topics[index]),
+        topicTitle: m.topics[index],
+        markdown: input.value,
+      });
+      toast("Guide update sent for admin review", "success");
+      dialog.close();
+    } catch (error) {
+      toast(error.message || "Couldn't submit the guide update", "error");
+      button.disabled = false;
+    }
+  };
+}
+
 function bindTopicGuides(m) {
   $$("[data-topic-toggle]", view).forEach((button) =>
     button.addEventListener("click", () => {
@@ -117,21 +258,42 @@ function bindTopicGuides(m) {
   );
 
   $$("[data-study]", view).forEach((button) =>
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const index = Number(button.dataset.study);
       const dialog = $("#studyDialog", view);
       $("#studyTitle", dialog).textContent = m.topics[index];
-      $("#studyContent", dialog).innerHTML = studySections(
-        m.guides[index].summary,
-      );
+      const fallback = m.guides[index].summary;
+      const sequence = ++guideLoadSequence;
+      const content = $("#studyContent", dialog);
+      content.textContent = "Loading study guide…";
+      dialog.showModal();
+      let guide = fallback;
+      let isMarkdown = false;
+      try {
+        const override = await Store.guideOverride(
+          D.topicGuideId(m.id, m.topics[index]),
+        );
+        if (override?.markdown) {
+          guide = override.markdown;
+          isMarkdown = true;
+        }
+      } catch (error) {
+        console.error("Couldn't load the published guide override.", error);
+      }
+      if (sequence !== guideLoadSequence) return;
+      content.innerHTML = studyGuideHTML(guide, isMarkdown);
+      const edit = $("#studyEdit", dialog);
+      edit.hidden = false;
+      edit.onclick = () =>
+        showGuideEditor(dialog, m, index, guide, isMarkdown);
       const done = !!Store.state.progress.topicGuides?.[
         `${m.id}-${index}`
       ]?.study;
       const completeButton = $("#studyDone", dialog);
+      completeButton.hidden = false;
       completeButton.innerHTML = `${ic(done ? "check_circle" : "check")}${done ? "Mark as unread" : "Mark as read"}`;
       completeButton.dataset.topicIndex = String(index);
       completeButton.setAttribute("aria-pressed", String(done));
-      dialog.showModal();
     }),
   );
 
@@ -161,6 +323,9 @@ function bindTopicGuides(m) {
   );
 
   const dialog = $("#studyDialog", view);
+  dialog.addEventListener("close", () => {
+    guideLoadSequence += 1;
+  });
   $("#studyDone", dialog).addEventListener("click", () => {
     const index = Number($("#studyDone", dialog).dataset.topicIndex);
     dialog.close();
@@ -233,8 +398,11 @@ function moduleView(id) {
             </div>
             <div class="study-content" id="studyContent"></div>
             <div class="study-dialog-actions">
-              <button class="btn" type="button" data-study-close>Close</button>
-              <button class="btn primary" type="button" id="studyDone">${ic("check")}Mark as read</button>
+              <button class="text-link" type="button" id="studyEdit" hidden>Edit this guide</button>
+              <div class="study-dialog-action-group">
+                <button class="btn" type="button" data-study-close>Close</button>
+                <button class="btn primary" type="button" id="studyDone">${ic("check")}Mark as read</button>
+              </div>
             </div>
           </dialog>
           <section class="card pad"><div class="card-head"><h2>${ic("science", "c-green")}Hands-on labs</h2><span class="muted small">${mm.done}/${mm.total} · 10 XP each</span></div>

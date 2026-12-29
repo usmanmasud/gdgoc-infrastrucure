@@ -31,6 +31,8 @@ async function admin(tab = "overview") {
     ["overview", "Members", "group"],
     ["recognition", "Learners of the Week", "star"],
     ["certificates", "Certificates", "workspace_premium"],
+    ["contributions", "Content contributions", "rate_review"],
+    ["profile-edits", "Profile edits", "manage_accounts"],
   ];
   if (!tabs.some((t) => t[0] === tab)) tab = "overview";
   view.innerHTML = `<div class="page-head row"><div><p class="eyebrow">Admin</p><h1>Cluster dashboard</h1></div>
@@ -70,6 +72,14 @@ async function admin(tab = "overview") {
         chatBackfill.disabled = false;
       }
     };
+  }
+  if (tab === "contributions") {
+    await renderContributions();
+    return;
+  }
+  if (tab === "profile-edits") {
+    await renderProfileEdits();
+    return;
   }
   if (!adminRows) {
     let members;

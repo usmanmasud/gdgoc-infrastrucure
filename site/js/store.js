@@ -101,6 +101,7 @@ window.InfraStore = (() => {
           : null;
     return { ...data, currentModule };
   }
+  const profileEditMonth = () => new Date().toISOString().slice(0, 7);
 
   function chatIdentity(profile) {
     const names = String(profile?.fullName || "")
@@ -417,6 +418,270 @@ window.InfraStore = (() => {
     async sendPasswordResetEmail(email) {
       if (!fb) throw new Error("Firebase authentication is not initialized.");
       await fb.A.sendPasswordResetEmail(fb.auth, email);
+    },
+    async submitGuideRequest({ moduleId, topicId, topicTitle, markdown }) {
+      if (s.mode !== "firebase" || !fb || !s.user)
+        throw new Error("Sign in with Firebase to request a guide update.");
+      const content = String(markdown || "").trim();
+      const authorName = String(s.state.profile?.fullName || s.user.displayName || "").trim();
+      if (!content) throw new Error("Add some guide content before submitting.");
+      if (content.length > 20000) throw new Error("Guide content must be 20,000 characters or fewer.");
+      if (!authorName) throw new Error("Complete your profile before submitting a guide update.");
+      const uid = s.user.uid;
+      const ref = fb.F.doc(fb.F.collection(fb.db, "guideRequests"));
+      await fb.F.setDoc(ref, {
+        moduleId,
+        topicId,
+        topicTitle,
+        markdown: content,
+        authorUid: uid,
+        authorName,
+        status: "pending",
+        createdAt: fb.F.serverTimestamp(),
+      });
+      return ref.id;
+    },
+    async guideRequests() {
+      if (s.mode !== "firebase" || !fb || !s.user || !s.isAdmin)
+        throw new Error("Only Firebase admins can review guide requests.");
+      const [snap, published] = await Promise.all([
+        fb.F.getDocs(fb.F.collection(fb.db, "guideRequests")),
+        fb.F.getDocs(fb.F.collection(fb.db, "guideOverrides")),
+      ]);
+      const currentByTopic = new Map(
+        published.docs.map((doc) => [doc.id, doc.data().markdown]),
+      );
+      return snap.docs
+        .map((doc) => ({ id: doc.id, ...doc.data() }))
+        .map((request) => ({
+          ...request,
+          currentMarkdown: currentByTopic.get(request.topicId) || "",
+        }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    },
+    async myGuideRequests() {
+      if (s.mode !== "firebase" || !fb || !s.user) return [];
+      const requests = fb.F.collection(fb.db, "guideRequests");
+      const snap = await fb.F.getDocs(
+        fb.F.query(requests, fb.F.where("authorUid", "==", s.user.uid)),
+      );
+      return snap.docs
+        .map((doc) => ({ id: doc.id, ...doc.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    },
+    async guideOverride(topicId) {
+      if (s.mode !== "firebase" || !fb || !s.user) return null;
+      const snap = await fb.F.getDoc(
+        fb.F.doc(fb.db, "guideOverrides", topicId),
+      );
+      return snap.exists() ? snap.data() : null;
+    },
+    async reviewGuideRequest(requestId, status, reviewNote = "") {
+      if (s.mode !== "firebase" || !fb || !s.user || !s.isAdmin)
+        throw new Error("Only Firebase admins can review guide requests.");
+      if (!["approved", "rejected"].includes(status))
+        throw new Error("Choose approve or reject.");
+      const note = String(reviewNote || "").trim().slice(0, 500);
+      const requestRef = fb.F.doc(fb.db, "guideRequests", requestId);
+      const reviewerUid = s.user.uid;
+      await fb.F.runTransaction(fb.db, async (transaction) => {
+        const requestSnap = await transaction.get(requestRef);
+        if (!requestSnap.exists()) throw new Error("This request is no longer available.");
+        const request = requestSnap.data();
+        if (request.status !== "pending")
+          throw new Error("This request has already been reviewed.");
+
+        let guideRef;
+        let version = 0;
+        if (status === "approved") {
+          guideRef = fb.F.doc(fb.db, "guideOverrides", request.topicId);
+          const contributorRef = fb.F.doc(fb.db, "contributors", request.authorUid);
+          const guideSnap = await transaction.get(guideRef);
+          const contributorSnap = await transaction.get(contributorRef);
+          version = Number(guideSnap.data()?.version || 0) + 1;
+          const contributor = contributorSnap.data() || {};
+          transaction.set(guideRef, {
+            moduleId: request.moduleId,
+            topicId: request.topicId,
+            topicTitle: request.topicTitle,
+            markdown: request.markdown,
+            version,
+            requestId,
+            authorUid: request.authorUid,
+            authorName: request.authorName,
+            publishedAt: fb.F.serverTimestamp(),
+            publishedBy: reviewerUid,
+          });
+          transaction.set(contributorRef, {
+            public: contributor.public === true,
+            displayName: contributor.displayName || "",
+            approvedEdits: Number(contributor.approvedEdits || 0) + 1,
+            updatedAt: fb.F.serverTimestamp(),
+          });
+        }
+        transaction.update(requestRef, {
+          status,
+          reviewNote: note,
+          reviewedAt: fb.F.serverTimestamp(),
+          reviewedBy: reviewerUid,
+          ...(status === "approved" ? { publishedVersion: version } : {}),
+        });
+      });
+    },
+    async myContributorProfile() {
+      if (s.mode !== "firebase" || !fb || !s.user) return null;
+      const snap = await fb.F.getDoc(
+        fb.F.doc(fb.db, "contributors", s.user.uid),
+      );
+      return snap.exists() ? snap.data() : null;
+    },
+    async saveContributorProfile({ isPublic, displayName }) {
+      if (s.mode !== "firebase" || !fb || !s.user)
+        throw new Error("Sign in with Firebase to manage your contributor profile.");
+      const name = String(displayName || "").trim();
+      if (isPublic && (!name || name.length > 60))
+        throw new Error("Choose a public display name of 1 to 60 characters.");
+      const uid = s.user.uid;
+      const ref = fb.F.doc(fb.db, "contributors", uid);
+      await fb.F.runTransaction(fb.db, async (transaction) => {
+        const snap = await transaction.get(ref);
+        transaction.set(ref, {
+          public: isPublic === true,
+          displayName: name,
+          approvedEdits: Number(snap.data()?.approvedEdits || 0),
+          updatedAt: fb.F.serverTimestamp(),
+        });
+      });
+    },
+    async publicContributors() {
+      if (s.mode !== "firebase" || !fb || !s.user) return [];
+      const snap = await fb.F.getDocs(
+        fb.F.query(
+          fb.F.collection(fb.db, "contributors"),
+          fb.F.where("public", "==", true),
+        ),
+      );
+      return snap.docs
+        .map((doc) => ({ uid: doc.id, ...doc.data() }))
+        .sort((a, b) => (b.approvedEdits || 0) - (a.approvedEdits || 0));
+    },
+    async myProfileEditRequests() {
+      if (s.mode !== "firebase" || !fb || !s.user) return [];
+      const requests = fb.F.collection(fb.db, "profileEditRequests");
+      const snap = await fb.F.getDocs(
+        fb.F.query(requests, fb.F.where("authorUid", "==", s.user.uid)),
+      );
+      return snap.docs
+        .map((doc) => ({ id: doc.id, ...doc.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    },
+    async myProfileEditLimit() {
+      if (s.mode !== "firebase" || !fb || !s.user) return null;
+      const snap = await fb.F.getDoc(
+        fb.F.doc(fb.db, "profileEditLimits", s.user.uid),
+      );
+      return snap.exists() ? snap.data() : null;
+    },
+    async submitProfileEditRequest(requestedFields) {
+      if (s.mode !== "firebase" || !fb || !s.user)
+        throw new Error("Sign in with Firebase to request a profile change.");
+      const allowed = ["fullName", "regNo", "phone", "gender", "faculty", "department", "level", "semester"];
+      if (!requestedFields || typeof requestedFields !== "object")
+        throw new Error("Choose the profile details to change.");
+      const changes = Object.fromEntries(
+        Object.entries(requestedFields)
+          .filter(([key, value]) => allowed.includes(key) && typeof value === "string")
+          .map(([key, value]) => [key, value.trim()]),
+      );
+      if (!Object.keys(changes).length)
+        throw new Error("Choose at least one valid profile change.");
+      const limit = await this.myProfileEditLimit();
+      if (limit?.lastApprovedMonth === profileEditMonth())
+        throw new Error("You already had a profile change approved this month.");
+      const ref = fb.F.doc(fb.F.collection(fb.db, "profileEditRequests"));
+      await fb.F.setDoc(ref, {
+        authorUid: s.user.uid,
+        authorName: s.state.profile?.fullName || s.user.displayName || "Member",
+        requestedFields: changes,
+        status: "pending",
+        createdAt: fb.F.serverTimestamp(),
+      });
+      return ref.id;
+    },
+    async profileEditRequests() {
+      if (s.mode !== "firebase" || !fb || !s.user || !s.isAdmin)
+        throw new Error("Only Firebase admins can review profile change requests.");
+      const [requests, limits] = await Promise.all([
+        fb.F.getDocs(fb.F.collection(fb.db, "profileEditRequests")),
+        fb.F.getDocs(fb.F.collection(fb.db, "profileEditLimits")),
+      ]);
+      const monthByUid = new Map(
+        limits.docs.map((doc) => [doc.id, doc.data().lastApprovedMonth]),
+      );
+      return requests.docs
+        .map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+          lastApprovedMonth: monthByUid.get(doc.data().authorUid) || "",
+        }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    },
+    async reviewProfileEditRequest(requestId, status, reviewNote = "") {
+      if (s.mode !== "firebase" || !fb || !s.user || !s.isAdmin)
+        throw new Error("Only Firebase admins can review profile change requests.");
+      if (!["approved", "rejected"].includes(status))
+        throw new Error("Choose approve or reject.");
+      const note = String(reviewNote || "").trim().slice(0, 500);
+      const requestRef = fb.F.doc(fb.db, "profileEditRequests", requestId);
+      const reviewerUid = s.user.uid;
+      await fb.F.runTransaction(fb.db, async (transaction) => {
+        const requestSnap = await transaction.get(requestRef);
+        if (!requestSnap.exists()) throw new Error("This request is no longer available.");
+        const request = requestSnap.data();
+        if (request.status !== "pending")
+          throw new Error("This request has already been reviewed.");
+        if (status === "approved") {
+          const month = profileEditMonth();
+          const memberRef = fb.F.doc(fb.db, "members", request.authorUid);
+          const limitRef = fb.F.doc(fb.db, "profileEditLimits", request.authorUid);
+          const [memberSnap, limitSnap] = await Promise.all([
+            transaction.get(memberRef),
+            transaction.get(limitRef),
+          ]);
+          if (limitSnap.data()?.lastApprovedMonth === month)
+            throw new Error("This member already had a profile change approved this month.");
+          if (!memberSnap.exists()) throw new Error("The member profile no longer exists.");
+          const member = normalize(memberSnap.data());
+          const profile = { ...member.profile, ...request.requestedFields };
+          transaction.update(memberRef, {
+            profile,
+            updatedAt: fb.F.serverTimestamp(),
+          });
+          transaction.set(limitRef, {
+            lastApprovedMonth: month,
+            lastApprovedAt: fb.F.serverTimestamp(),
+            requestId,
+          });
+          transaction.set(fb.F.doc(fb.db, "leaderboard", request.authorUid), {
+            ...s.summarize({ ...member, profile }),
+            updatedAt: fb.F.serverTimestamp(),
+          });
+          transaction.update(requestRef, {
+            status,
+            reviewNote: note,
+            reviewedAt: fb.F.serverTimestamp(),
+            reviewedBy: reviewerUid,
+            approvedMonth: month,
+          });
+          return;
+        }
+        transaction.update(requestRef, {
+          status,
+          reviewNote: note,
+          reviewedAt: fb.F.serverTimestamp(),
+          reviewedBy: reviewerUid,
+        });
+      });
     },
     async signOut() {
       if (s.mode === "firebase") {

@@ -17,6 +17,14 @@
     return sections.join("\n\n");
   };
 
+  // Keep this ID stable once topic contributions are enabled. If a topic title
+  // needs to change later, preserve its existing ID and migrate it explicitly.
+  const topicGuideId = (moduleId, topic) =>
+    `${moduleId}-${topic
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")}`;
+
   const modules = [
     {
       id: "w1",
@@ -1890,4 +1898,4 @@
     },
   ];
 
-export { modules };
+export { modules, topicGuideId };

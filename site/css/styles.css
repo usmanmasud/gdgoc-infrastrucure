@@ -1727,9 +1727,158 @@ section.card {
   background: transparent;
   line-height: 1.55;
 }
-.study-dialog-actions {
-  justify-content: flex-end;
+.text-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.guide-editor .field textarea {
+  min-height: 16rem;
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.guide-preview {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+.guide-preview > :first-child { margin-top: 0; }
+.guide-preview > :last-child { margin-bottom: 0; }
+.guide-preview pre {
+  max-width: 100%;
+  padding: 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: auto;
+}
+.guide-preview blockquote {
+  margin-left: 0;
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--blue);
+  color: var(--muted);
+}
+.contribution-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.contribution-toolbar p { margin: 0 0 0.55rem; }
+.contribution-toolbar .field { min-width: 10rem; }
+.contribution-card + .contribution-card { margin-top: 1rem; }
+.contribution-card .card-head h2,
+.contribution-card .card-head p { margin: 0.2rem 0 0; }
+.contribution-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.contribution-compare h3 { margin: 0 0 0.55rem; }
+.contribution-current {
+  max-height: 26rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.contribution-compare .guide-preview { max-height: 26rem; overflow: auto; }
+.contribution-note { margin-top: 1rem; }
+.contribution-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.7rem 0;
+}
+.guide-contribution-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-contribution-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--border);
+}
+.guide-contribution-list li > span:first-child { min-width: 0; }
+.contributor-optin {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.contributor-optin h3 { margin: 0; }
+.contributor-optin .check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.contributor-optin .check-row input { width: 1rem; height: 1rem; }
+.contributor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.contributor-card { text-align: center; }
+.contributor-card .avatar { margin: 0 auto 0.75rem; }
+.contributor-card h2 { margin: 0; }
+.contributor-card p { margin: 0.4rem 0 0; }
+.profile-edit-request-form { margin-top: 1rem; }
+.profile-edit-history-title { margin: 1.25rem 0 0.6rem; }
+.profile-edit-card + .profile-edit-card { margin-top: 1rem; }
+.profile-edit-card .card-head h2 { margin: 0.2rem 0 0; }
+.profile-edit-changes {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.profile-edit-changes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.profile-edit-changes li span { text-align: right; overflow-wrap: anywhere; }
+.profile-edit-note { margin-top: 1rem; }
+.profile-update-dialog {
+  width: min(940px, calc(100vw - 2rem));
+}
+.profile-update-dialog-content {
+  max-height: calc(100vh - 8rem);
+  padding: 1rem;
+  overflow: auto;
+}
+.profile-update-dialog-content > .card + .card { margin-top: 1rem; }
+.study-dialog-actions {
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+}
+.study-dialog-action-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 .callout {
   border-left: 4px solid var(--g-red);
@@ -3218,6 +3367,8 @@ textarea.invalid {
   .study-dialog-actions {
     padding: 0.85rem;
   }
+  .contribution-compare { grid-template-columns: minmax(0, 1fr); }
+  .contribution-toolbar { align-items: stretch; flex-direction: column; }
   .study-content {
     padding: 1rem;
   }

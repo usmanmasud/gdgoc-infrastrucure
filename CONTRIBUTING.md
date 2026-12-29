@@ -24,7 +24,11 @@ Open http://localhost:8080. Local copies use your browser's storage and never to
 
 ## Things to know
 
-- Curriculum content is in `site/js/data.js`. Lab progress is stored by position, so add new labs at the **end** of a list and never reorder or delete them mid-semester.
+- Curriculum source content is in `site/doc/modules.js`, imported by `site/js/data.js`. Lab progress is stored by position, so add new labs at the **end** of a list and never reorder or delete them mid-semester.
+- Topic guide IDs are made from the module ID and normalized topic title. Keep topic titles stable after contributions are submitted.
+- Study guide proposals support headings, paragraphs, unordered and ordered lists, links, blockquotes, and fenced code blocks. Raw HTML is not supported. Approved edits are stored in Firebase and shown in place of the bundled guide.
+- Contributors can see their request statuses on Profile. Public contributor listing is opt-in and shows only the chosen display name and approved edit count.
+- Personal and academic identity fields are read-only after registration. Admins review requests for changes; only one request per member can be approved each UTC calendar month. Starting point and goal fields remain editable.
 - Keep it plain HTML, CSS and JavaScript, with no build step.
 - Wrap any text that comes from users in `esc()` before putting it in HTML, and convert user-supplied numbers with `Number()`.
 - Never commit real member data, exports, screenshots showing personal details, or private keys.

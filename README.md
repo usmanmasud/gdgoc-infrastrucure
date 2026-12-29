@@ -45,6 +45,8 @@ Every module in the app has objectives, topics with a study guide, an article an
 | **Career**               | 6 tracks (Cloud Engineer, DevOps, SRE, Cloud Security, Builder, Exploring) with roles, skills, a 5-step plan for after 10 Dec and certifications                                                                         |
 | **Leaderboard**          | Ranked by XP (labs, quizzes, milestones, drills, journaling)                                                                                                                                                             |
 | **Resources**            | Setup checklist, cloud concept map, community activities, curated links                                                                                                                                                  |
+| **Study guide contributions** | Members can submit Markdown guide updates for admin review; approved guides are shared across the app                                                                                                                |
+| **Contributors**          | Learners who opt in appear with a chosen display name and their approved guide-edit count                                                                                                                               |
 | **Learners of the Week** | The latest published winners appear on the dashboard and leaderboard                                                                                                                                                     |
 | **Certificates**         | Members see which certificate they're on track for, then view, download (PNG/PDF), share and add it to LinkedIn once issued                                                                                              |
 | **Profile photo**        | Optional; used on their profile and on Learners of the Week flyers                                                                                                                                                       |
@@ -53,6 +55,12 @@ Every module in the app has objectives, topics with a study guide, an article an
 **XP:** lab 10 · quiz 10 per correct answer (best score) · milestone 30 · drill 5 (2 if the answer was revealed) · journal day 5 · setup item 5 · flashcard 2 · interview answer 3. There are 15 badges.
 
 Each topic's study guide, article and video is worth one learning point. Topic-guide completion contributes 20% of weekly progress; the remaining 80% retains the existing lab, quiz and milestone weighting. Learning points contribute to progress, not XP.
+
+### Study guide contributions
+
+Open a topic's study guide and choose **Edit this page** to draft a Markdown update. Signed-in Firebase members can submit it for admin review. Approved Markdown is stored in `guideOverrides/{topicId}` and replaces the bundled guide; requests and review status are stored in `guideRequests/{requestId}`. On the Profile page, contributors can see their request statuses and opt in to the Contributors page. Only their chosen display name and approved edit count are public.
+
+Personal and academic identity fields (name, registration number, phone, gender, faculty, department, level and semester) are read-only in Edit registration. Members can request changes from their Profile; admins approve or reject them in **Admin → Profile edits**. A member can have at most one request approved per UTC calendar month. Starting point and goals remain directly editable. The sign-in email is managed by Firebase Authentication. Publish the latest [`firestore.rules`](firestore.rules) to Firebase before enabling these workflows.
 
 ### Sequential module progression
 

@@ -13,6 +13,7 @@ const NAV = [
   ["career", "Career", "work"],
   ["leaderboard", "Leaderboard", "leaderboard"],
   ["resources", "Resources", "menu_book"],
+  ["contributors", "Contributors", "groups"],
   ["profile", "Profile", "person"],
 ];
 

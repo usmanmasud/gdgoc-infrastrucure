@@ -199,6 +199,9 @@ function stats(st = Store.state) {
 }
 
 function moduleStatus(m, progression = moduleProgression()) {
+  if (typeof progression?.stateFor !== "function") {
+    progression = moduleProgression();
+  }
   const state = progression.stateFor(m);
   if (state === "completed") return ["Completed", "green"];
   if (state === "available") return ["Available", "blue"];

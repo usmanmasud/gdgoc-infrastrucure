@@ -26,32 +26,41 @@ const EXPERIENCE = [
   ["javascript", "JavaScript"],
   ["other-lang", "Another language"],
 ];
+const PROTECTED_PROFILE_FIELDS = new Set([
+  "fullName", "regNo", "phone", "gender", "faculty", "department", "level", "semester",
+]);
 
 function profileForm(p = {}, edit = false) {
-  const sel = (name, opts, val, req = true) =>
-    `<select name="${name}" ${req ? "required" : ""}><option value="">Select…</option>${opts
+  const sel = (name, opts, val, req = true) => {
+    if (edit && PROTECTED_PROFILE_FIELDS.has(name)) {
+      const selected = opts.map((o) => Array.isArray(o) ? o : [o, o]).find(([v]) => String(v) === String(val))?.[1] || val;
+      return `<input type="text" value="${esc(selected)}" readonly aria-label="${esc(name)} requires admin approval"><input type="hidden" name="${name}" value="${esc(val)}">`;
+    }
+    return `<select name="${name}" ${req ? "required" : ""}><option value="">Select…</option>${opts
       .map((o) => {
         const [v, l] = Array.isArray(o) ? o : [o, o];
         return `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`;
       })
       .join("")}</select>`;
+  };
   const exp = new Set(p.experience || []);
   const email = p.email || Store.user?.email || "";
   return `
       <form id="profileForm" class="form" novalidate>
+        ${edit ? `<p class="notice">Personal and academic identity details are locked. Request an approved change below; you may receive one approval per calendar month.</p>` : ""}
         <fieldset><legend>${ic("badge")}Personal details</legend>
           <div class="grid2">
-            <label class="field"><span>Full name *</span><input name="fullName" required autocomplete="name" value="${esc(p.fullName)}" placeholder="e.g. Aisha Musa Bello"></label>
-            <label class="field"><span>Registration number *</span><input name="regNo" required value="${esc(p.regNo)}" placeholder="e.g. CST/21/COM/00123" style="text-transform:uppercase"></label>
+            <label class="field"><span>Full name *</span><input name="fullName" required autocomplete="name" value="${esc(p.fullName)}" placeholder="e.g. Aisha Musa Bello" ${edit ? "readonly" : ""}></label>
+            <label class="field"><span>Registration number *</span><input name="regNo" required value="${esc(p.regNo)}" placeholder="e.g. CST/21/COM/00123" style="text-transform:uppercase" ${edit ? "readonly" : ""}></label>
             <label class="field"><span>Email *</span><input name="email" type="email" required autocomplete="email" value="${esc(email)}" ${Store.user?.email ? "readonly" : ""}></label>
-            <label class="field"><span>Phone / WhatsApp *</span><input name="phone" type="tel" required autocomplete="tel" value="${esc(p.phone)}" placeholder="e.g. 0803 000 0000"></label>
+            <label class="field"><span>Phone / WhatsApp *</span><input name="phone" type="tel" required autocomplete="tel" value="${esc(p.phone)}" placeholder="e.g. 0803 000 0000" ${edit ? "readonly" : ""}></label>
             <label class="field"><span>Gender</span>${sel("gender", ["Male", "Female", "Prefer not to say"], p.gender, false)}</label>
           </div>
         </fieldset>
         <fieldset><legend>${ic("school")}Academic details</legend>
           <div class="grid2">
-            <label class="field"><span>Faculty *</span><input name="faculty" required list="faculties" value="${esc(p.faculty)}" placeholder="Start typing…"><datalist id="faculties">${FACULTIES.map((f) => `<option value="${esc(f)}">`).join("")}</datalist></label>
-            <label class="field"><span>Department *</span><input name="department" required value="${esc(p.department)}" placeholder="e.g. Software Engineering"></label>
+            <label class="field"><span>Faculty *</span><input name="faculty" required list="faculties" value="${esc(p.faculty)}" placeholder="Start typing…" ${edit ? "readonly" : ""}><datalist id="faculties">${FACULTIES.map((f) => `<option value="${esc(f)}">`).join("")}</datalist></label>
+            <label class="field"><span>Department *</span><input name="department" required value="${esc(p.department)}" placeholder="e.g. Software Engineering" ${edit ? "readonly" : ""}></label>
             <label class="field"><span>Level *</span>${sel(
               "level",
               ["100", "200", "300", "400", "500", "Postgraduate"].map((l) => [

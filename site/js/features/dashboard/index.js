@@ -1,10 +1,14 @@
+import { moduleProgression } from "../../core/module-progression.js";
+
 export { dashboard };
 
 function dashboard() {
   const st = Store.state,
     pr = st.profile,
     s = stats(),
-    progression = s.progression,
+    progression = s.progression?.stateFor
+      ? s.progression
+      : moduleProgression(st),
     cur = progression.current,
     nxt = nextSession();
   const h = new Date().getHours();

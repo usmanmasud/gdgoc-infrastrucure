@@ -97,6 +97,7 @@ const ROUTES = {
   career,
   leaderboard,
   resources,
+  contributors,
   profile,
   admin,
   certificate: certificateView,

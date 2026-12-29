@@ -1,6 +1,6 @@
-rules_version = '3';
+rules_version = '2';
 
-// Firestore security rules for InfraTrack (GDGoC BUK Infrastructure Cluster).
+// Firestore security rules  for InfraTrack (GDGoC BUK Infrastructure Cluster).
 // Paste into Firebase Console → Firestore Database → Rules, then Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -18,6 +18,52 @@ service cloud.firestore {
             "w6", "w7", "w8", "w9", "w10"
           ]
         );
+    }
+    function validProfileEditFields(data) {
+      return data is map
+        && data.keys().size() > 0
+        && data.keys().size() <= 8
+        && data.keys().hasOnly([
+          "fullName", "regNo", "phone", "gender", "faculty",
+          "department", "level", "semester"
+        ])
+        && (!("fullName" in data) || (data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 120))
+        && (!("regNo" in data) || (data.regNo is string && data.regNo.size() > 0 && data.regNo.size() <= 40))
+        && (!("phone" in data) || (data.phone is string && data.phone.size() > 0 && data.phone.size() <= 30))
+        && (!("gender" in data) || data.gender in ["Male", "Female", "Prefer not to say"])
+        && (!("faculty" in data) || (data.faculty is string && data.faculty.size() > 0 && data.faculty.size() <= 100))
+        && (!("department" in data) || (data.department is string && data.department.size() > 0 && data.department.size() <= 120))
+        && (!("level" in data) || data.level in ["100", "200", "300", "400", "500", "Postgraduate"])
+        && (!("semester" in data) || data.semester in ["First", "Second"]);
+    }
+    function validProfileEditUpdate(uid) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "status", "reviewNote", "reviewedAt", "reviewedBy", "approvedMonth"
+        ])
+        && resource.data.status == "pending"
+        && request.resource.data.status in ["approved", "rejected"]
+        && request.resource.data.reviewNote is string
+        && request.resource.data.reviewNote.size() <= 500
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.reviewedBy == request.auth.uid
+        && (
+          request.resource.data.status == "rejected"
+          || (
+            request.resource.data.approvedMonth is string
+            && request.resource.data.approvedMonth.size() == 7
+            && getAfter(/databases/$(database)/documents/profileEditLimits/$(uid)).data.lastApprovedMonth == request.resource.data.approvedMonth
+          )
+        );
+    }
+    function safeMemberUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "profile", "progress", "email", "updatedAt"
+        ])
+        && request.resource.data.email == resource.data.email
+        && !request.resource.data.profile.diff(resource.data.profile).affectedKeys().hasAny([
+          "fullName", "regNo", "email", "phone", "gender", "faculty",
+          "department", "level", "semester"
+        ]);
     }
     function validChatUser() {
       return request.resource.data.keys().hasOnly([
@@ -158,7 +204,10 @@ service cloud.firestore {
     // Full registration + progress. Private to the member and cluster admins.
     match /members/{uid} {
       allow read: if isSelf(uid) || isAdmin();
-      allow write: if isSelf(uid);
+      allow create: if isSelf(uid);
+      allow update: if isAdmin()
+        || (isSelf(uid) && safeMemberUpdate());
+      allow delete: if isSelf(uid);
     }
 
     // Public summary for the leaderboard (name, level, dept, XP, progress). No contact details.
@@ -220,6 +269,119 @@ service cloud.firestore {
     // Learners of the Week, published by admins and shown on members' dashboards.
     match /spotlights/{week} {
       allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Learner requests to improve a study guide. Admins review and publish them.
+    match /guideRequests/{requestId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          "moduleId", "topicId", "topicTitle", "markdown",
+          "authorUid", "authorName", "status", "createdAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "moduleId", "topicId", "topicTitle", "markdown",
+          "authorUid", "authorName", "status", "createdAt"
+        ])
+        && request.resource.data.moduleId in ["w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9", "w10"]
+        && request.resource.data.topicId is string
+        && request.resource.data.topicId.size() > 2
+        && request.resource.data.topicId.size() <= 180
+        && request.resource.data.topicTitle is string
+        && request.resource.data.topicTitle.size() > 0
+        && request.resource.data.topicTitle.size() <= 180
+        && request.resource.data.markdown is string
+        && request.resource.data.markdown.size() > 0
+        && request.resource.data.markdown.size() <= 20000
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 80
+        && request.resource.data.status == "pending"
+        && request.resource.data.createdAt == request.time;
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.authorUid == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // The currently published Markdown for a topic. Learners can read it;
+    // admins publish it after approving a request.
+    match /guideOverrides/{topicId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Public contributor cards contain only an opt-in display name and an
+    // admin-maintained approved edit count.
+    match /contributors/{uid} {
+      allow get, list: if isAdmin()
+        || isSelf(uid)
+        || (signedIn() && resource.data.public == true);
+      allow create: if isAdmin()
+        || (
+          isSelf(uid)
+          && request.resource.data.keys().hasOnly([
+            "public", "displayName", "approvedEdits", "updatedAt"
+          ])
+          && request.resource.data.keys().hasAll([
+            "public", "displayName", "approvedEdits", "updatedAt"
+          ])
+          && request.resource.data.public is bool
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() <= 60
+          && (!request.resource.data.public || request.resource.data.displayName.size() > 0)
+          && request.resource.data.approvedEdits == 0
+          && request.resource.data.updatedAt == request.time
+        );
+      allow update: if isAdmin()
+        || (
+          isSelf(uid)
+          && request.resource.data.keys().hasOnly([
+            "public", "displayName", "approvedEdits", "updatedAt"
+          ])
+          && request.resource.data.keys().hasAll([
+            "public", "displayName", "approvedEdits", "updatedAt"
+          ])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "public", "displayName", "updatedAt"
+          ])
+          && request.resource.data.public is bool
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() <= 60
+          && (!request.resource.data.public || request.resource.data.displayName.size() > 0)
+          && request.resource.data.approvedEdits == resource.data.approvedEdits
+          && request.resource.data.updatedAt == request.time
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Protected member identity edits require an admin decision.
+    match /profileEditRequests/{requestId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          "authorUid", "authorName", "requestedFields", "status", "createdAt"
+        ])
+        && request.resource.data.keys().hasAll([
+          "authorUid", "authorName", "requestedFields", "status", "createdAt"
+        ])
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 80
+        && validProfileEditFields(request.resource.data.requestedFields)
+        && request.resource.data.status == "pending"
+        && request.resource.data.createdAt == request.time;
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.authorUid == request.auth.uid);
+      allow update: if isAdmin()
+        && validProfileEditUpdate(resource.data.authorUid);
+      allow delete: if false;
+    }
+
+    // Only admins write the last approved month, so a learner cannot reset the cap.
+    match /profileEditLimits/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
       allow write: if isAdmin();
     }
 
