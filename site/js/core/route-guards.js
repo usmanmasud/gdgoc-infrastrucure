@@ -1,1 +1,1 @@
-export const PUBLIC_ROUTES = ["certificate"]; // viewable without signing in, e.g. certificate verification links
+export const PUBLIC_ROUTES = ["certificate", "lead-award"]; // public verification pages

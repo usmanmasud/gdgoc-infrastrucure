@@ -45,11 +45,13 @@ expose(await import("./features/admin/members.js"));
 expose(await import("./features/admin/csv.js"));
 expose(await import("./features/admin/recognition.js"));
 expose(await import("./features/admin/certificates.js"));
+expose(await import("./features/admin/lead-awards.js"));
 expose(await import("./features/admin/contributions.js"));
 expose(await import("./features/admin/profile-edits.js"));
 expose(await import("./features/admin/index.js"));
 expose(await import("./features/profile/index.js"));
 expose(await import("./features/certificates/index.js"));
+expose(await import("./features/lead-awards/index.js"));
 expose(await import("./core/router.js"));
 
 const $ = html.$;

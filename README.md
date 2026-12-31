@@ -86,6 +86,7 @@ Run the focused progression and leaderboard-sync checks with `node --test tests/
   | Participation               | 25%+ overall                           |
 
   Signatories and the topics line are set in `PROGRAM.certificate` in `site/js/config.js`. Add your chapter lead as a second signatory there if you like.
+- **2026 Lead Awards**: use **Admin → 2026 Lead Awards** to enter a recipient name, role, and editable award type, preview and issue their award, view active awards, or revoke one. Awards use a separate `leadAwards` collection and do not use member certificate eligibility. Each active award has a public verification and download link (`…/#/lead-award/<ID>`); revoked awards show as invalid.
 
 ---
 
@@ -131,7 +132,7 @@ Leaderboard discussions are Firebase-only. Threads live in `leaderboardDiscussio
 
 Mention notifications persist in `notifications/{uid}/items/{notificationId}`. A post and its notifications are written atomically; Firestore rules permit only that post's author to create the deterministic notification for a UID actually mentioned in the post. Recipients alone can read notifications and mark them read. The bell shows the 50 most recent notifications and counts all unread ones; opening one marks it read and links to its discussion or reply. Notifications do not expire automatically, and remain if their discussion is removed; opening a stale link reports that the discussion or reply is unavailable. Publish the latest `firestore.rules` to both the test and main Firebase projects before expecting mention notifications to work. This setup uses Firestore rules and client batches only; it adds no Cloud Function, Firebase config, emulator, or deployment.
 
-> **Updating from an earlier version?** Learners of the Week and certificates need two new rules (`spotlights` and `certificates`). Paste the latest [`firestore.rules`](firestore.rules) into **Firestore Database → Rules** and click **Publish**, or publishing and issuing will fail with "permission denied".
+> **Updating from an earlier version?** Learners of the Week, certificates, and 2026 Lead Awards need rules for `spotlights`, `certificates`, and `leadAwards`. Paste the latest [`firestore.rules`](firestore.rules) into **Firestore Database → Rules** and click **Publish**, or issuing and verification may fail with "permission denied".
 
 > **Security update (December 2026):** the leaderboard and certificate rules are stricter. Publish the latest [`firestore.rules`](firestore.rules) in the Firebase Console; pushing to GitHub does not update them.
 

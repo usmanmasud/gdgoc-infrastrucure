@@ -101,6 +101,7 @@ const ROUTES = {
   profile,
   admin,
   certificate: certificateView,
+  "lead-award": leadAwardView,
   "not-found": notFound,
 };
 

@@ -394,6 +394,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 2026 Lead Awards. Public verification is by document ID; only admins can list or change awards.
+    match /leadAwards/{id} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
     // Admin list. Create documents here by hand in the console (document ID = the admin's UID).
     match /admins/{uid} {
       allow read: if isSelf(uid);

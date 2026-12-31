@@ -10,12 +10,14 @@
  *     admins/{uid}       existence = admin (create by hand in the console)
  *     spotlights/{week}  published Learners of the Week (members read, admins write)
  *     certificates/{id}  issued certificates (anyone can read to verify, admins write)
+ *     leadAwards/{id}    2026 lead awards (anyone can verify by ID, admins write)
  */
 window.InfraStore = (() => {
   const cfg = window.InfraConfig;
   const LS_KEY = "gdgoc-infra:v1";
   const LS_SPOT = "gdgoc-infra:spotlights";
   const LS_CERT = "gdgoc-infra:certificates";
+  const LS_LEAD_AWARDS = "gdgoc-infra:lead-awards";
   const LS_LOCAL_SIGNED_OUT = "gdgoc-infra:local-signed-out";
   // Local preview only: set localStorage "gdgoc-infra:local-admin" = "1" to see the admin pages without Firebase.
   const LS_ADMIN = "gdgoc-infra:local-admin";
@@ -1102,6 +1104,37 @@ window.InfraStore = (() => {
         return;
       }
       await fb.F.deleteDoc(fb.F.doc(fb.db, "certificates", id));
+    },
+
+    // ----- 2026 Lead Awards -----
+    async leadAwards() {
+      if (s.mode === "local") return Object.values(lsGet(LS_LEAD_AWARDS, {}));
+      const snap = await fb.F.getDocs(fb.F.collection(fb.db, "leadAwards"));
+      return snap.docs.map((d) => d.data());
+    },
+    async leadAward(id) {
+      if (s.mode === "local") return lsGet(LS_LEAD_AWARDS, {})[id] || null;
+      const snap = await fb.F.getDoc(fb.F.doc(fb.db, "leadAwards", id));
+      return snap.exists() ? snap.data() : null;
+    },
+    async issueLeadAward(award) {
+      if (s.mode === "local") {
+        const all = lsGet(LS_LEAD_AWARDS, {});
+        all[award.id] = award;
+        lsSet(LS_LEAD_AWARDS, all);
+        return;
+      }
+      await fb.F.setDoc(fb.F.doc(fb.db, "leadAwards", award.id), award);
+    },
+    async revokeLeadAward(id) {
+      if (s.mode === "local") {
+        const all = lsGet(LS_LEAD_AWARDS, {});
+        if (all[id]) all[id] = { ...all[id], revoked: true };
+        lsSet(LS_LEAD_AWARDS, all);
+        return;
+      }
+      const ref = fb.F.doc(fb.db, "leadAwards", id);
+      await fb.F.updateDoc(ref, { revoked: true });
     },
 
     exportJSON() {

@@ -468,5 +468,84 @@ window.InfraMedia = (() => {
     });
   }
 
-  return { loadImage, photoFromFile, flyer, certificate };
+  async function leadAwardCertificate(canvas, award) {
+    await fontsReady();
+    const W = 2000,
+      H = 1414,
+      ctx = canvas.getContext("2d");
+    canvas.width = W;
+    canvas.height = H;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    certPattern(ctx, 60, 78, W - 120, H - 156);
+    brandBar(ctx, 0, 0, W, 18);
+    brandBar(ctx, 0, H - 18, W, 18);
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(60, 78, W - 120, H - 156);
+
+    logo(ctx, W / 2, 190, 120);
+    text(ctx, "Google Developer Groups on Campus", W / 2, 300, {
+      f: font(500, 38),
+      align: "center",
+    });
+    text(ctx, "Bayero University Kano", W / 2, 348, {
+      f: font(400, 30),
+      color: MUTED,
+      align: "center",
+    });
+    const awardTitle = `2026 ${award.type || "Lead Award"}`.toUpperCase();
+    let titleSize = 72;
+    ctx.font = font(700, titleSize);
+    while (ctx.measureText(awardTitle).width > 1700 && titleSize > 42) {
+      titleSize -= 2;
+      ctx.font = font(700, titleSize);
+    }
+    text(ctx, awardTitle, W / 2, 475, {
+      f: font(700, titleSize),
+      align: "center",
+      spacing: 3,
+    });
+    text(ctx, "Presented to", W / 2, 590, {
+      f: font(400, 34),
+      color: MUTED,
+      align: "center",
+    });
+
+    const name = award.name || "Recipient name";
+    ctx.font = font(700, 100);
+    let size = 100;
+    while (ctx.measureText(name).width > 1500 && size > 56) {
+      size -= 4;
+      ctx.font = font(700, size);
+    }
+    text(ctx, name, W / 2, 710, { f: font(700, size), align: "center" });
+    text(ctx, award.role || "Lead role", W / 2, 775, {
+      f: font(500, 38),
+      color: MUTED,
+      align: "center",
+    });
+    const message = "In recognition of your service and leadership with GDG on Campus, Bayero University Kano, during 2026.";
+    wrap(ctx, message, 1400).forEach((line, i) =>
+      text(ctx, line, W / 2, 900 + i * 50, {
+        f: font(400, 34),
+        align: "center",
+      }),
+    );
+
+    const cx = W / 2;
+    ctx.fillStyle = INK;
+    ctx.fillRect(cx - 300, 1155, 600, 3);
+    text(ctx, award.signatoryName || "Jamil Muhammad Abdullahi", cx, 1205, {
+      f: font(500, 32),
+      align: "center",
+    });
+    text(ctx, award.signatoryRole || "Current Lead, GDG on Campus, BUK", cx, 1245, {
+      f: font(400, 26),
+      color: MUTED,
+      align: "center",
+    });
+  }
+
+  return { loadImage, photoFromFile, flyer, certificate, leadAwardCertificate };
 })();

@@ -31,6 +31,7 @@ async function admin(tab = "overview") {
     ["overview", "Members", "group"],
     ["recognition", "Learners of the Week", "star"],
     ["certificates", "Certificates", "workspace_premium"],
+    ["lead-awards", "2026 Lead Awards", "workspace_premium"],
     ["contributions", "Content contributions", "rate_review"],
     ["profile-edits", "Profile edits", "manage_accounts"],
   ];
@@ -79,6 +80,10 @@ async function admin(tab = "overview") {
   }
   if (tab === "profile-edits") {
     await renderProfileEdits();
+    return;
+  }
+  if (tab === "lead-awards") {
+    renderLeadAwards();
     return;
   }
   if (!adminRows) {
